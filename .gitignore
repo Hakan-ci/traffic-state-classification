@@ -1,0 +1,38 @@
+# --- Data & artifacts (never commit) ---
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+models/*
+!models/.gitkeep
+*.csv
+*.parquet
+*.zip
+*.joblib
+*.pkl
+!reports/results/*.csv
+
+# --- CatBoost / LightGBM logs ---
+catboost_info/
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.pytest_cache/
+*.egg-info/
+
+# --- Jupyter ---
+.ipynb_checkpoints/
+
+# --- IDE / OS ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# --- Secrets ---
+.env
+kaggle.json

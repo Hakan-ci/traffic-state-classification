@@ -1,0 +1,35 @@
+# ------------------------------------------------------------------
+# Central config. Change values here, not in the code.
+# Fields marked TODO must be set once we've inspected the dataset.
+# ------------------------------------------------------------------
+
+random_state: 42
+
+data:
+  raw_dir: data/raw
+  traffic_file: traffic.csv        # TODO: actual file name of the traffic table
+  target: traffic_state            # TODO: actual target column name
+  time_col: timestamp              # TODO: actual datetime column name
+  drop_cols: []                    # IDs / leaky columns to drop, e.g. [record_id, congestion_index]
+
+features:
+  add_time_features: true          # hour, day_of_week, month, is_weekend from time_col
+
+split:
+  # Chronological split: train (oldest) | val | test (newest). No shuffling!
+  val_size: 0.1
+  test_size: 0.2
+
+train:
+  svm_max_samples: 20000           # kernel SVM is O(n^2); subsample train set beyond this
+
+models:
+  - dummy
+  - logreg
+  - knn
+  - svm
+  - decision_tree
+  - random_forest
+  - xgboost
+  - lightgbm
+  - catboost
