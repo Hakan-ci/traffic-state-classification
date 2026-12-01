@@ -228,7 +228,6 @@ pres.addSection({ title: "Introduction" });
   [C.accent4, C.accent3, C.accent2].forEach((c, i) => dot(s, MX, 1.05 + i * 0.55, 0.38, c));
   text(s, "Traffic State Classification", { x: MX + 0.75, y: 0.95, w: 11, h: 0.9, fontSize: 44, bold: true, fontFace: THEME.headFontFace, color: C.background1 });
   text(s, "Forecasting each district's traffic state one hour ahead", { x: MX + 0.75, y: 1.85, w: 11, h: 0.5, fontSize: 22, color: C.accent6 });
-  text(s, "Smart City Digital Twin dataset · classical ML vs. gradient boosting", { x: MX + 0.75, y: 2.4, w: 11, h: 0.4, fontSize: 16, color: "C9CED4" });
 
   const roles = [
     ["M1", "Data loading, config, Logistic Regression, results"],
@@ -239,10 +238,9 @@ pres.addSection({ title: "Introduction" });
   const cw = (CW - 3 * 0.3) / 4;
   roles.forEach(([m, r], i) => {
     const x = MX + i * (cw + 0.3), y = 4.3;
-    s.addShape(pres.shapes.ROUNDED_RECTANGLE, { objectName: id("member_card"), x, y, w: cw, h: 2.0, rectRadius: 0.12, fill: { color: "353C46" }, line: { color: "353C46" } });
-    text(s, m, { x: x + 0.25, y: y + 0.25, w: cw - 0.5, h: 0.35, fontSize: 14, bold: true, color: C.accent6 });
-    text(s, TEAM[m], { x: x + 0.25, y: y + 0.6, w: cw - 0.5, h: 0.45, fontSize: 17, fit: "shrink", bold: true, color: C.background1, fontFace: THEME.headFontFace });
-    text(s, r, { x: x + 0.25, y: y + 1.15, w: cw - 0.5, h: 0.7, fontSize: 13, color: "C9CED4" });
+    s.addShape(pres.shapes.ROUNDED_RECTANGLE, { objectName: id("member_card"), x, y, w: cw, h: 1.7, rectRadius: 0.12, fill: { color: "353C46" }, line: { color: "353C46" } });
+    text(s, TEAM[m], { x: x + 0.25, y: y + 0.3, w: cw - 0.5, h: 0.45, fontSize: 17, fit: "shrink", bold: true, color: C.background1, fontFace: THEME.headFontFace });
+    text(s, r, { x: x + 0.25, y: y + 0.85, w: cw - 0.5, h: 0.7, fontSize: 13, color: "C9CED4" });
   });
   s.addNotes(
     "M1 (Hakan): Welcome. We forecast the traffic state of each city district one hour ahead: Free, Moderate or Heavy. " +
