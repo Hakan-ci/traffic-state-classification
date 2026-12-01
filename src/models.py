@@ -30,8 +30,11 @@ def get_models(rs: int = 42, cfg: dict | None = None) -> dict:
         # Tuned (val macro-F1 0.8666): C=1.0, no class weighting (notebooks/05_linear_hk.ipynb).
         # C in 0.01-10 scores within 0.002; class_weight="balanced" gives 0.858 (more Heavy recall, less precision).
         "logreg": (lambda: LogisticRegression(C=1.0, class_weight=None, max_iter=2000, random_state=rs), True),
-        "knn": (lambda: KNeighborsClassifier(n_neighbors=15, n_jobs=-1), True),
-        "svm": (lambda: SVC(kernel="rbf", C=1.0, random_state=rs), True),
+        # knn / svm tuned on validation macro-F1 in notebooks/06_knn_svm_HR.ipynb (M2), on the 74-column
+        # feature table with lag / rolling features. knn (val macro-F1 0.874) is fit on the full training set;
+        # svm (val macro-F1 0.895) on the svm_max_samples subset (see src/train.py).
+        "knn": (lambda: KNeighborsClassifier(n_neighbors=31, weights="distance", n_jobs=-1), True),
+        "svm": (lambda: SVC(kernel="rbf", C=100, gamma=0.003, random_state=rs), True),
         # Tuned on val in notebooks/07_trees_cft.ipynb (M3): val macro-F1 0.917
         "decision_tree": (lambda: DecisionTreeClassifier(max_depth=12, min_samples_leaf=100,
                                                          random_state=rs), False),
