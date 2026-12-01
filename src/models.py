@@ -30,8 +30,12 @@ def get_models(rs: int = 42, cfg: dict | None = None) -> dict:
         "logreg": (lambda: LogisticRegression(max_iter=2000, random_state=rs), True),
         "knn": (lambda: KNeighborsClassifier(n_neighbors=15, n_jobs=-1), True),
         "svm": (lambda: SVC(kernel="rbf", C=1.0, random_state=rs), True),
-        "decision_tree": (lambda: DecisionTreeClassifier(max_depth=10, random_state=rs), False),
-        "random_forest": (lambda: RandomForestClassifier(n_estimators=300, n_jobs=-1, random_state=rs), False),
+        # Tuned on val in notebooks/07_trees_cft.ipynb (M3): val macro-F1 0.917
+        "decision_tree": (lambda: DecisionTreeClassifier(max_depth=12, min_samples_leaf=100,
+                                                         random_state=rs), False),
+        # Tuned on val (M3): val macro-F1 0.921; 25 trees are within 0.001 of 300 and ~10x faster
+        "random_forest": (lambda: RandomForestClassifier(n_estimators=25, max_depth=25, min_samples_leaf=20,
+                                                         n_jobs=-1, random_state=rs), False),
         # Tuned (val macro-F1 0.9234): lr 0.1, depth 4, 771 trees
         "xgboost": (lambda: XGBClassifier(n_estimators=771, learning_rate=0.1, max_depth=4,
                                           tree_method="hist", random_state=rs, n_jobs=-1), False),
