@@ -1,0 +1,7 @@
+{
+  "name": "traffic-state-deck",
+  "private": true,
+  "description": "Builds the Phase 3 team deck (traffic_state_classification.pptx)",
+  "scripts": { "build": "node build_deck.js" },
+  "dependencies": { "pptxgenjs": "^3.12.0" }
+}

@@ -16,10 +16,10 @@ Read these before starting. Details are in [README.md](README.md#task--key-decis
 
 | ID | Name | Data area | Models | Slides |
 |----|------|-----------|--------|--------|
-| **M1** |Hakan| Data loading & config | Dummy, Logistic Regression + results table | 1, 3, 6 (+ merge final deck) |
-| **M2** | | Target & time analysis | k-NN, SVM | 2, 4, 9 |
-| **M3** | | Feature & leakage analysis | Decision Tree, Random Forest | 5, 10, 11 |
-| **M4** | | Feature engineering | XGBoost, LightGBM, CatBoost | 7, 8, 12 |
+| **M1** | Hakan Cihan | Data loading & config | Dummy, Logistic Regression + results table | 1, 3, 6 (+ merge final deck) |
+| **M2** | Hamzeh Alrifai | Target & time analysis | k-NN, SVM | 2, 4, 9 |
+| **M3** | Cemal Faruk Tuğrul | Feature & leakage analysis | Decision Tree, Random Forest | 5, 10, 11 |
+| **M4** | Mesut Kaan | Feature engineering | XGBoost, LightGBM, CatBoost | 7, 8, 12 |
 
 **Review rotation:** M1 reviews M2's PRs, M2 reviews M3, M3 reviews M4, M4 reviews M1.
 
@@ -118,7 +118,7 @@ Each person makes their 3 slides from their own results and **presents their own
 | 11 | Discussion: surprises, limits of synthetic data | M3 |
 | 12 | Conclusion & future work | M4 |
 
-- [ ] Shared deck draft ready (M1 merges)
+- [x] Shared deck draft ready (M1 merges): `presentation/traffic_state_classification.pptx` / `.pdf`, built by `presentation/build_deck.js`
 - [ ] Full team rehearsal with timing, ~1–1.5 min per slide
 - [ ] Each person prepares answers to 2 likely questions about their own part
 
