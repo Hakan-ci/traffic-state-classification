@@ -39,20 +39,51 @@ GRIDS = {
 def fit_one(name, params, Xtr, ytr, Xva, yva, rs):
     """Returns (fitted model, best n_estimators)."""
     if name == "xgboost":
-        m = XGBClassifier(n_estimators=MAX_TREES, tree_method="hist", n_jobs=-1,
-                          random_state=rs, early_stopping_rounds=ES_ROUNDS,
-                          eval_metric="mlogloss", **params)
+        m = XGBClassifier(
+            n_estimators=MAX_TREES,
+            tree_method="hist",
+            n_jobs=-1,
+            random_state=rs,
+            early_stopping_rounds=ES_ROUNDS,
+            eval_metric="mlogloss",
+            **params,
+        )
         m.fit(Xtr, ytr, eval_set=[(Xva, yva)], verbose=False)
-        return m, int(m.best_iteration) + 1
+        best_iter = m.best_iteration if m.best_iteration is not None else (MAX_TREES - 1)
+        return m, int(best_iter) + 1
+
     if name == "lightgbm":
-        m = LGBMClassifier(n_estimators=MAX_TREES, random_state=rs, verbose=-1, **params)
-        m.fit(Xtr, ytr, eval_set=[(Xva, yva)],
-              callbacks=[lgb.early_stopping(ES_ROUNDS, verbose=False)])
-        return m, int(m.best_iteration_)
-    m = CatBoostClassifier(iterations=MAX_TREES, random_seed=rs, verbose=0,
-                           early_stopping_rounds=ES_ROUNDS, loss_function="MultiClass", **params)
-    m.fit(Xtr, ytr, eval_set=(Xva, yva))
-    return m, int(m.get_best_iteration()) + 1
+        m = LGBMClassifier(
+            n_estimators=MAX_TREES,
+            random_state=rs,
+            n_jobs=-1,
+            verbose=-1,
+            **params,
+        )
+        m.fit(
+            Xtr,
+            ytr,
+            eval_set=[(Xva, yva)],
+            callbacks=[lgb.early_stopping(ES_ROUNDS, verbose=False)],
+        )
+        best_iter = m.best_iteration_ if m.best_iteration_ else MAX_TREES
+        return m, int(best_iter)
+
+    m = CatBoostClassifier(
+        iterations=MAX_TREES,
+        random_seed=rs,
+        thread_count=-1,
+        verbose=0,
+        early_stopping_rounds=ES_ROUNDS,
+        use_best_model=True,
+        loss_function="MultiClass",
+        **params,
+    )
+    m.fit(Xtr, ytr, eval_set=(Xva, yva), verbose=False)
+    best_iter = m.get_best_iteration()
+    if best_iter is None or best_iter < 0:
+        best_iter = m.tree_count_ - 1
+    return m, int(best_iter) + 1
 
 
 def main(selected=None):
@@ -61,12 +92,21 @@ def main(selected=None):
     target, time_col = d["target"], d["time_col"]
 
     df = add_lag_features(load_traffic(cfg), cfg)
-    train, val, _ = time_split(df, time_col, cfg["split"]["val_size"], cfg["split"]["test_size"],
-                               horizon_h=d["forecast_horizon_h"])
+    train, val, _ = time_split(
+        df,
+        time_col,
+        cfg["split"]["val_size"],
+        cfg["split"]["test_size"],
+        horizon_h=d["forecast_horizon_h"],
+    )
 
     def xy(part):
         X = part.drop(columns=[target])
-        X = add_time_features(X, time_col) if cfg["features"]["add_time_features"] else X.drop(columns=[time_col])
+        X = (
+            add_time_features(X, time_col)
+            if cfg["features"]["add_time_features"]
+            else X.drop(columns=[time_col])
+        )
         return X, part[target]
 
     X_train, y_train_raw = xy(train)
@@ -85,10 +125,14 @@ def main(selected=None):
             model, n_best = fit_one(name, params, Xtr, y_train, Xva, y_val, rs)
             fit_s = time.time() - t0
             pred = model.predict(Xva).ravel().astype(int)
-            row = {"model": name, **params, "n_estimators": n_best,
-                   "val_accuracy": round(accuracy_score(y_val, pred), 4),
-                   "val_macro_f1": round(f1_score(y_val, pred, average="macro"), 4),
-                   "fit_seconds": round(fit_s, 1)}
+            row = {
+                "model": name,
+                **params,
+                "n_estimators": n_best,
+                "val_accuracy": round(accuracy_score(y_val, pred), 4),
+                "val_macro_f1": round(f1_score(y_val, pred, average="macro"), 4),
+                "fit_seconds": round(fit_s, 1),
+            }
             rows.append(row)
             print(row)
 

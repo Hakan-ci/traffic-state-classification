@@ -1,7 +1,12 @@
 """Feature engineering and preprocessing pipelines."""
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import pandas as pd
+
+if TYPE_CHECKING:
+    from sklearn.compose import ColumnTransformer
 
 
 def add_time_features(df: pd.DataFrame, time_col: str) -> pd.DataFrame:
@@ -19,8 +24,8 @@ def add_lag_features(df: pd.DataFrame, cfg: dict) -> pd.DataFrame:
     """Add lag and rolling-mean features per group (e.g. district), PAST DATA ONLY.
 
     Must be called BEFORE add_time_features (needs the timestamp column).
-    - lag k: value at exactly (group, timestamp - k hours); NaN if that hour is missing
-    - rolling mean: time-based window over [t - w hours, t), the current row is excluded
+- lag k: value at exactly (group, timestamp - k hours); NaN if that hour is missing
+- rolling mean: time-based window over [t - w hours, t), the current row is excluded
     Raises ValueError if a configured column does not exist.
     Controlled by cfg["features"]["add_lag_features"].
     """
@@ -56,19 +61,21 @@ def add_lag_features(df: pd.DataFrame, cfg: dict) -> pd.DataFrame:
     for col in roll_cols:
         d = base[keys + [col]].drop_duplicates(keys).sort_values(keys)
         for w in windows:
-            r = (d.set_index(time_col)
-                  .groupby(group_col)[col]
-                  .rolling(f"{w}h", closed="left")
-                  .mean()
-                  .rename(f"{col}_roll{w}h_mean")
-                  .reset_index())
+            r = (
+                d.set_index(time_col)
+                .groupby(group_col)[col]
+                .rolling(f"{w}h", closed="left")
+                .mean()
+                .rename(f"{col}_roll{w}h_mean")
+                .reset_index()
+            )
             out = out.merge(r, on=keys, how="left")
 
     out.index = orig_index
     return out
 
 
-def build_preprocessor(X: pd.DataFrame, scale: bool):
+def build_preprocessor(X: pd.DataFrame, scale: bool) -> ColumnTransformer:
     """Numeric: impute (+ scale if the model is distance/margin based).
     Categorical: impute + one-hot."""
     # sklearn is imported here so the feature functions above can be tested
