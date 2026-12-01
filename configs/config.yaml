@@ -18,7 +18,23 @@ data:
   state_labels: [Free, Moderate, Heavy]
   # Extra tables joined onto traffic (see data/README.md). Remove names to skip them.
   join_tables: [districts, weather, public_transport, air_quality, power_grid, city_events, emergency_events]
-  drop_cols: [district_name]         # district_name duplicates district_id
+  # Columns removed after all joins. None are dropped for leakage: each one is an exact
+  # (or near-exact) copy of a column we keep. Evidence: notebooks/03_features_leakage_cft.ipynb, section 6.
+  drop_cols:
+    - district_name                   # = district_id
+    - weekend_flag                    # = is_weekend (from timestamp)
+    - accident_flag                   # = accident_count > 0
+    - outage_flag                     # = outage_duration_minutes > 0
+    - event_next_hour                 # = event_expected_attendance > 0
+    - total_renewable_generation_mwh  # = solar + wind generation
+    - grid_stress_index               # = grid_load_percent - 40 (+5 heatwave, +5 storm), clipped 0-100
+    - weather_impact_score            # = heavy_rain_flag / storm_flag (1.0 / 1.4 / 2.0)
+    - air_quality_category            # = synthetic_aqi in bins
+    - feels_like_c                    # ~ temperature_c (Spearman 0.995)
+    - weather_sensor_status           # sensor status: unrelated to the label (Cramer's V ~ 0)
+    - public_transport_sensor_status  # (traffic_sensor_status is kept as a missing-value flag
+    - air_quality_sensor_status       #  for the current congestion_index)
+    - power_grid_sensor_status
 
 features:
   add_time_features: true          # hour, day_of_week, month, is_weekend from time_col
