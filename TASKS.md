@@ -48,17 +48,17 @@ Read these before starting. Details are in [README.md](README.md#task--key-decis
 - Branch: `eda/target-time`
 
 ### M3: Feature & leakage analysis
-- [ ] Missing values and outliers for each feature
-- [ ] Correlation heatmap, and how each feature is distributed within each class (box plots)
-- [ ] **Leakage hunt (future information):** train a depth-2 Decision Tree. It should score close to persistence (~77% accuracy), not ~100%. If it gets ~100%, find the feature that carries information from t+1. Also check that the joined features line up in time: `event_next_hour` should mark the *target* hour, and the other tables should be at hour t.
-- [ ] Find redundant or useless columns: near-duplicates (`feels_like_c` vs `temperature_c`, `total_renewable` vs solar+wind), constant columns, and `*_sensor_status`. Propose a `drop_cols` list with a reason for each. **Do not drop current congestion, speed or volume.**
-- [ ] Notebook: `03_features_leakage_<initials>.ipynb`
+- [x] Missing values and outliers for each feature
+- [x] Correlation heatmap, and how each feature is distributed within each class (box plots)
+- [x] **Leakage hunt (future information):** train a depth-2 Decision Tree. It should score close to persistence (~77% accuracy), not ~100%. If it gets ~100%, find the feature that carries information from t+1. Also check that the joined features line up in time: `event_next_hour` should mark the *target* hour, and the other tables should be at hour t.
+- [x] Find redundant or useless columns: near-duplicates (`feels_like_c` vs `temperature_c`, `total_renewable` vs solar+wind), constant columns, and `*_sensor_status`. Propose a `drop_cols` list with a reason for each. **Do not drop current congestion, speed or volume.**
+- [x] Notebook: `03_features_leakage_<initials>.ipynb`
 - Branch: `eda/features-leakage`
 
 ### M4: Feature engineering
-- [ ] Add lag and rolling features to `src/features.py` for `congestion_index`, `average_speed_kmh` and `traffic_volume`. Suggested: lags t-1, t-2, t-24, t-168, plus 3-hour and 24-hour rolling means. Compute them **per `district_id`** using **past data only**. Look values up by exact hour (like `make_target` in `src/data.py`), because some hours are missing. Compute them on the full table **before** `time_split`, so the first rows of val/test still have history. This is safe because lags only look backward.
-- [ ] Add a config flag `features.add_lag_features: true/false` so the team can compare runs with and without them
-- [ ] Write a test in `tests/` proving that no lag feature uses future rows
+- [x] Add lag and rolling features to `src/features.py` for `congestion_index`, `average_speed_kmh` and `traffic_volume`. Suggested: lags t-1, t-2, t-24, t-168, plus 3-hour and 24-hour rolling means. Compute them **per `district_id`** using **past data only**. Look values up by exact hour (like `make_target` in `src/data.py`), because some hours are missing. Compute them on the full table **before** `time_split`, so the first rows of val/test still have history. This is safe because lags only look backward.
+- [x] Add a config flag `features.add_lag_features: true/false` so the team can compare runs with and without them
+- [x] Write a test in `tests/` proving that no lag feature uses future rows
 - Notebook (optional): `04_lag_features_<initials>.ipynb`
 - Branch: `feat/lag-features`
 
@@ -82,14 +82,14 @@ Everyone uses the **same split and preprocessing** from `src/`. Tuning happens o
 - Notebook: `06_knn_svm_<initials>.ipynb`
 
 ### M3: Decision Tree, Random Forest
-- [ ] DT: tune `max_depth`, plot train vs. validation score against depth (overfitting curve), and visualize a shallow tree
-- [ ] RF: tune `n_estimators`, `max_depth`, `min_samples_leaf`
-- [ ] Feature importance: impurity-based vs. permutation importance, and whether they agree
+- [x] DT: tune `max_depth`, plot train vs. validation score against depth (overfitting curve), and visualize a shallow tree
+- [x] RF: tune `n_estimators`, `max_depth`, `min_samples_leaf`
+- [x] Feature importance: impurity-based vs. permutation importance, and whether they agree
 - Notebook: `07_trees_<initials>.ipynb`
 
 ### M4: XGBoost, LightGBM, CatBoost
-- [ ] Tune the key parameters for each (`learning_rate`, `max_depth`/`num_leaves`, `n_estimators` with early stopping on val)
-- [ ] Compare the 3 boosters on accuracy, macro-F1 and **training time**
+- [x] Tune the key parameters for each (`learning_rate`, `max_depth`/`num_leaves`, `n_estimators` with early stopping on val)
+- [x] Compare the 3 boosters on accuracy, macro-F1 and **training time**
 - [ ] Optional: CatBoost with native `cat_features` vs. one-hot encoding
 - Notebook: `08_boosting_<initials>.ipynb`
 
