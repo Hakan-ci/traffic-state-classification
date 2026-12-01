@@ -39,3 +39,8 @@ Thumbs.db
 # --- Secrets ---
 .env
 kaggle.json
+
+# presentation build (npm)
+presentation/node_modules/
+# LibreOffice lock files
+.~lock.*#
