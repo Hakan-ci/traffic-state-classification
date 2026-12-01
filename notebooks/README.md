@@ -4,11 +4,17 @@ Naming: `NN_topic_initials.ipynb`. Each person edits only their own notebooks.
 
 | # | Notebook | Owner | Purpose |
 |---|----------|-------|---------|
-| 01 | `01_data_overview_hk.ipynb` | Hakan (M1) | Tables, how they relate, target definition, split check |
-| 02 | `02_feature_analysis_<initials>.ipynb` | | Correlations, time patterns, leaky-feature check |
-| 03 | `03_baselines_<initials>.ipynb` | | Dummy, LogReg, k-NN, SVM, Decision Tree |
-| 04 | `04_ensembles_<initials>.ipynb` | | RF, XGBoost, LightGBM, CatBoost + tuning |
-| 05 | `05_results_figures_<initials>.ipynb` | | Final plots for the slides → `reports/figures/` |
+| 01 | `01_data_overview_hk.ipynb` | M1 | Tables, how they relate, target definition, split check |
+| 02 | `02_target_time_<initials>.ipynb` | M2 | State transitions, time patterns, class shift across splits |
+| 03 | `03_features_leakage_<initials>.ipynb` | M3 | Missing values, correlations, future-information leakage check, `drop_cols` |
+| 04 | `04_lag_features_<initials>.ipynb` | M4 | (optional) Lag/rolling feature checks |
+| 05 | `05_linear_<initials>.ipynb` | M1 | Dummy, persistence, Logistic Regression |
+| 06 | `06_knn_svm_<initials>.ipynb` | M2 | k-NN, SVM |
+| 07 | `07_trees_<initials>.ipynb` | M3 | Decision Tree, Random Forest, feature importance |
+| 08 | `08_boosting_<initials>.ipynb` | M4 | XGBoost, LightGBM, CatBoost |
+| 09 | `09_results_<initials>.ipynb` | M1 | Leaderboard from the official `metrics.csv` |
+
+This table matches [TASKS.md](../TASKS.md). If you add a notebook, give it the next number.
 
 Starter cell:
 ```python
