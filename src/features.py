@@ -1,9 +1,7 @@
 """Feature engineering and preprocessing pipelines."""
+from __future__ import annotations
+
 import pandas as pd
-from sklearn.compose import ColumnTransformer
-from sklearn.impute import SimpleImputer
-from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 
 def add_time_features(df: pd.DataFrame, time_col: str) -> pd.DataFrame:
@@ -54,9 +52,16 @@ def add_lag_features(df: pd.DataFrame, cfg: dict) -> pd.DataFrame:
     return df.sort_values("_order").drop(columns=["_order"])
 
 
-def build_preprocessor(X: pd.DataFrame, scale: bool) -> ColumnTransformer:
+def build_preprocessor(X: pd.DataFrame, scale: bool):
     """Numeric: impute (+ scale if the model is distance/margin based).
     Categorical: impute + one-hot."""
+    # sklearn is imported here so the feature functions above can be tested
+    # in CI without scikit-learn installed.
+    from sklearn.compose import ColumnTransformer
+    from sklearn.impute import SimpleImputer
+    from sklearn.pipeline import Pipeline
+    from sklearn.preprocessing import OneHotEncoder, StandardScaler
+
     num_cols = X.select_dtypes(include="number").columns.tolist()
     cat_cols = X.select_dtypes(exclude="number").columns.tolist()
 
