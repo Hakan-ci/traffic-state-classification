@@ -1,0 +1,7 @@
+model,split,fit_seconds,accuracy,balanced_accuracy,macro_f1,weighted_f1
+xgboost,val,29.67,0.9277,0.9166,0.9221,0.9279
+xgboost,test,29.67,0.9275,0.9166,0.9222,0.9276
+lightgbm,val,20.38,0.9286,0.9174,0.9231,0.9288
+lightgbm,test,20.38,0.9278,0.9165,0.9223,0.9279
+catboost,val,37.49,0.9287,0.9178,0.9232,0.9288
+catboost,test,37.49,0.9278,0.9172,0.9226,0.9279
