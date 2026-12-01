@@ -50,7 +50,7 @@ The raw data has **no traffic-state column**. We derive it from `congestion_inde
 
 Each row is "district d at hour t". Its features are things known at hour t, and its label is the state at t+1.
 
-- **Current-hour traffic measurements are allowed as features.** `congestion_index`, `average_speed_kmh` and `traffic_volume` at time t are almost the same as the label (speed and congestion have r = −0.96 in the same hour), but they are in the past relative to the label. That makes "persistence" (predicting that next hour's state equals the current one) a strong baseline at **77.5% accuracy**, and the models must beat it.
+- **Current-hour traffic measurements are allowed as features.** `congestion_index`, `average_speed_kmh` and `traffic_volume` at time t are almost the same as the label (speed and congestion have r = −0.96 in the same hour), but they are in the past relative to the label. That makes "persistence" (predicting that next hour's state equals the current one) a strong baseline at **77.9% test accuracy (0.750 macro-F1)**, and the models must beat it.
 - **City events** are scheduled in advance, so we use the events active in the **target hour** (`event_next_hour`, `event_expected_attendance`). `actual_attendance` is not known in advance and is not used.
 - **Emergency events** are counted for hour t (`emergency_count`, `emergency_traffic_related_count`).
 

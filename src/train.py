@@ -45,14 +45,17 @@ def main(selected=None):
     code = {lab: i for i, lab in enumerate(labels)}
     y_train, y_val, y_test = (y.map(code).to_numpy() for y in (y_train_raw, y_val_raw, y_test_raw))
 
-    registry = get_models(rs)
+    registry = get_models(rs, cfg)
     names = selected or cfg["models"]
     rows = []
     fig_dir, res_dir, mdl_dir = ROOT / "reports/figures", ROOT / "reports/results", ROOT / "models"
 
     for name in names:
         factory, scale = registry[name]
-        pipe = Pipeline([("prep", build_preprocessor(X_train, scale)), ("model", factory())])
+        if scale is None:  # rule baselines read raw columns by name: no preprocessing
+            pipe = factory()
+        else:
+            pipe = Pipeline([("prep", build_preprocessor(X_train, scale)), ("model", factory())])
 
         Xtr, ytr = X_train, y_train
         cap = cfg["train"]["svm_max_samples"]

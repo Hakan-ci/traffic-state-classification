@@ -10,7 +10,7 @@ Read these before starting. Details are in [README.md](README.md#task--key-decis
 - **Task:** forecast each district's traffic state **1 hour ahead**. Each row is (district, hour t). Features are known at t, and the label comes from t+1.
 - **Target:** `traffic_state` is **derived** from `congestion_index` at t+1: Free < 25 ≤ Moderate < 50 ≤ Heavy (52 / 31 / 17%).
 - **Current-hour `congestion_index`, `average_speed_kmh` and `traffic_volume` are legitimate features. Do not drop them.** Leakage now means *future* information (from t+1 or later).
-- **Primary metric:** macro-F1. **Baseline to beat:** persistence (current state = next state), 77.5% accuracy.
+- **Primary metric:** macro-F1. **Baseline to beat:** persistence (current state = next state), 77.9% accuracy / 0.750 macro-F1 on test (`python -m src.train --models persistence`).
 - **Split:** chronological 70/10/20 via `time_split(..., horizon_h=1)`. Never use a random split.
 - Data loading (`load_traffic`) takes about 10 s and returns 520,802 rows × 67 columns with all tables joined.
 
@@ -69,7 +69,7 @@ Read these before starting. Details are in [README.md](README.md#task--key-decis
 Everyone uses the **same split and preprocessing** from `src/`. Tuning happens on the **validation** set. Only the final model touches the **test** set.
 
 ### M1: Dummy, Logistic Regression + results table
-- [ ] **Persistence baseline:** predict that next hour's state equals the current one (bin the current `congestion_index`), and add it as a row in `metrics.csv` / the leaderboard
+- [x] **Persistence baseline:** predict that next hour's state equals the current one (bin the current `congestion_index`), and add it as a row in `metrics.csv` / the leaderboard
 - [ ] Baseline numbers (Dummy) and a tuned LogReg (`C`, `class_weight="balanced"` vs. none)
 - [ ] Interpret the LogReg coefficients: which features push toward "Heavy"?
 - [ ] Build the final comparison notebook that reads `reports/results/metrics.csv` and makes the leaderboard chart (macro-F1, accuracy, fit time)
