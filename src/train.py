@@ -1,4 +1,4 @@
-"""Train and evaluate all models on the same chronological split.
+﻿"""Train and evaluate all models on the same chronological split.
 
 Usage:
     python -m src.train
@@ -11,7 +11,7 @@ import joblib
 import pandas as pd
 from sklearn.pipeline import Pipeline
 
-from src.data import ROOT, load_config, load_traffic, time_split
+from src.data import ROOT, load_config, load_features_table, make_target, time_split
 from src.evaluate import compute_metrics, plot_confusion_matrix
 from src.features import add_lag_features, add_time_features, build_preprocessor
 from src.models import get_models
@@ -22,10 +22,11 @@ def main(selected=None):
     d, rs = cfg["data"], cfg["random_state"]
     target, time_col = d["target"], d["time_col"]
 
-    df = load_traffic(cfg)
-    # Lag/rolling features use past rows only, so they are computed before the split
-    # (val/test rows can look back into the previous period). No-op if the flag is false.
+    # Build lag features BEFORE make_target() so future target alignment never mixes with lag logic
+    df = load_features_table(cfg)
     df = add_lag_features(df, cfg)
+    df = make_target(df, cfg)
+
     train, val, test = time_split(df, time_col, cfg["split"]["val_size"], cfg["split"]["test_size"],
                                    horizon_h=d["forecast_horizon_h"])
     print(f"Split sizes  train={len(train)}  val={len(val)}  test={len(test)}")

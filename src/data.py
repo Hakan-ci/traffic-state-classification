@@ -105,13 +105,20 @@ def join_tables(df: pd.DataFrame, cfg: dict) -> pd.DataFrame:
     return df
 
 
-def load_traffic(cfg: dict) -> pd.DataFrame:
-    """Full modeling table: traffic + derived target + joined context, sorted by time."""
+def load_features_table(cfg: dict) -> pd.DataFrame:
+    """Load traffic + joined context sorted by time BEFORE target construction."""
     d = cfg["data"]
     df = _read(cfg, d["traffic_file"], (d["time_col"],))
-    df = make_target(df, cfg)
     df = join_tables(df, cfg)
     df = df.drop(columns=[c for c in d.get("drop_cols", []) if c in df.columns])
+    return df.sort_values([d["time_col"], "district_id"]).reset_index(drop=True)
+
+
+def load_traffic(cfg: dict) -> pd.DataFrame:
+    """Full modeling table: joined context + derived target, sorted by time."""
+    d = cfg["data"]
+    df = load_features_table(cfg)
+    df = make_target(df, cfg)
     return df.sort_values([d["time_col"], "district_id"]).reset_index(drop=True)
 
 
