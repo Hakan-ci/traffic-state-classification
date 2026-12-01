@@ -112,13 +112,23 @@ The run writes:
 
 Test set (2025-05-26 → 2025-12-31). Sorted by macro-F1.
 
-| Model | Accuracy | Balanced Acc. | Macro-F1 |
-|-------|---------:|--------------:|---------:|
-| Persistence (rule baseline) | 0.779 | 0.749 | 0.750 |
-| Dummy | 0.519 | 0.333 | 0.228 |
-| … | | | |
+| Model | Accuracy | Balanced Acc. | Macro-F1 | Fit (s) |
+|-------|---------:|--------------:|---------:|--------:|
+| CatBoost | 0.927 | 0.917 | 0.922 | 121 |
+| XGBoost | 0.927 | 0.917 | 0.922 | 91 |
+| LightGBM | 0.927 | 0.916 | 0.922 | 45 |
+| Random Forest | 0.925 | 0.912 | 0.918 | 17 |
+| Decision Tree | 0.922 | 0.909 | 0.915 | 19 |
+| SVM (RBF, 20k rows) | 0.901 | 0.883 | 0.890 | 12 |
+| k-NN | 0.887 | 0.862 | 0.871 | 3 |
+| Logistic Regression | 0.880 | 0.863 | 0.868 | 91 |
+| Persistence (rule baseline) | 0.779 | 0.749 | 0.750 | 0 |
+| Dummy (majority class) | 0.519 | 0.333 | 0.228 | 4 |
 
-*(Fill these in from the official `reports/results/metrics.csv` at the end of Phase 2. The Persistence and Dummy rows are already from `python -m src.train --models persistence dummy`. Persistence bins the current `congestion_index` like the target, and uses the majority class for the ~1% of rows where it is missing.)*
+From the official `python -m src.train` run at the end of Phase 2 (`reports/results/metrics.csv`, lag features on).
+Every model beats persistence. The three boosters are tied (+0.172 macro-F1 over persistence), and Random Forest is
+within 0.004 of them at a fraction of the training time. Charts: `reports/figures/09_*.png` (notebook 09);
+confusion matrices: `reports/figures/cm_<model>.png`.
 
 ---
 
