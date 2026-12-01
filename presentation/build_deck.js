@@ -127,10 +127,7 @@ function ownerTag(s, m, dark) {
     objectName: id("owner_pill"), x: W - MX - w, y: 0.55, w, h: 0.45, rectRadius: 0.22,
     fill: { color: dark ? C.background1 : C.background2 }, line: { color: dark ? C.background1 : C.background2 },
   });
-  s.addText([
-    { text: m + "  ", options: { bold: true, color: C.accent1 } },
-    { text: TEAM[m], options: { color: C.text1 } },
-  ], { objectName: id("owner_text"), isTextBox: true, x: W - MX - w, y: 0.55, w, h: 0.45, fontSize: 12, align: "center", valign: "middle", margin: 0 });
+  s.addText(TEAM[m], { bold: true, color: C.text1, objectName: id("owner_text"), isTextBox: true, x: W - MX - w, y: 0.55, w, h: 0.45, fontSize: 12, align: "center", valign: "middle", margin: 0 });
 }
 
 function text(s, t, o) {
