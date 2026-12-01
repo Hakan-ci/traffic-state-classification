@@ -2,6 +2,9 @@
 
 Each entry is (factory, needs_scaling). To add a model, add one line,
 and everyone can then run it with `python -m src.train --models <name>`.
+
+Boosting hyperparameters were tuned on the validation set with
+`python -m src.tune_boosting` (early stopping on val picked n_estimators).
 """
 from catboost import CatBoostClassifier
 from lightgbm import LGBMClassifier
@@ -22,12 +25,17 @@ def get_models(rs: int = 42) -> dict:
         "svm": (lambda: SVC(kernel="rbf", C=1.0, random_state=rs), True),
         "decision_tree": (lambda: DecisionTreeClassifier(max_depth=10, random_state=rs), False),
         "random_forest": (lambda: RandomForestClassifier(n_estimators=300, n_jobs=-1, random_state=rs), False),
-        "xgboost": (lambda: XGBClassifier(n_estimators=400, learning_rate=0.1, max_depth=6,
+        # Tuned (val macro-F1 0.9234): lr 0.1, depth 4, 771 trees
+        "xgboost": (lambda: XGBClassifier(n_estimators=771, learning_rate=0.1, max_depth=4,
                                           tree_method="hist", random_state=rs, n_jobs=-1), False),
-        "lightgbm": (lambda: LGBMClassifier(n_estimators=400, learning_rate=0.05,
+        # Tuned (val macro-F1 0.9232): lr 0.05, 31 leaves, 372 trees
+        "lightgbm": (lambda: LGBMClassifier(n_estimators=372, learning_rate=0.05, num_leaves=31,
                                             random_state=rs, verbose=-1), False),
+        # Tuned (val macro-F1 0.9234): lr 0.1, depth 6, 890 iterations (early-stopped).
+        # lr 0.05 scored 0.9236 but ran into the 2000-iteration cap at ~2x the training time.
         # CatBoost can also take raw categorical columns (cat_features=...). It gets one-hot
         # input here to keep the pipeline the same for all models, which is a possible upgrade later.
-        "catboost": (lambda: CatBoostClassifier(iterations=500, learning_rate=0.1,
+        "catboost": (lambda: CatBoostClassifier(iterations=890, learning_rate=0.1, depth=6,
+                                                loss_function="MultiClass",
                                                 random_seed=rs, verbose=0), False),
     }

@@ -38,6 +38,12 @@ data:
 
 features:
   add_time_features: true          # hour, day_of_week, month, is_weekend from time_col
+  add_lag_features: true           # lag + rolling features (past data only), computed per district
+  group_col: district_id
+  lag_cols: [congestion_index, average_speed_kmh, traffic_volume]
+  lags: [1, 2, 24, 168]            # hours back (t-1, t-2, t-24, t-168), exact-hour lookup
+  rolling_cols: [congestion_index, average_speed_kmh, traffic_volume]
+  rolling_windows: [3, 24]         # hours, time-based windows over the past only
 
 split:
   # Chronological split: train (oldest) | val | test (newest). No shuffling!
