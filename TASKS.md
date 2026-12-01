@@ -93,7 +93,7 @@ Everyone uses the **same split and preprocessing** from `src/`. Tuning happens o
 - [ ] Optional: CatBoost with native `cat_features` vs. one-hot encoding
 - Notebook: `08_boosting_<initials>.ipynb`
 
-✅ **End of Phase 2:** each person registers their best hyperparameters in `src/models.py` via a PR. M1 then runs `python -m src.train` once on `main` to produce the official `metrics.csv` and the confusion matrices.
+✅ **End of Phase 2:** each person registers their best hyperparameters in `src/models.py` via a PR. M1 then deletes any local `reports/results/metrics.csv` (runs now update the file instead of overwriting it, so old rows would stay) and runs `python -m src.train` once on `main` to produce the official `metrics.csv` and the confusion matrices.
 
 > 📌 **Only that official run is committed.** Don't commit the `reports/results/metrics.csv` or `cm_*.png` files from your own local runs. They would conflict, and they mix tuned and untuned numbers.
 

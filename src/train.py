@@ -10,7 +10,6 @@ import time
 import joblib
 import pandas as pd
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import LabelEncoder
 
 from src.data import ROOT, load_config, load_traffic, time_split
 from src.evaluate import compute_metrics, plot_confusion_matrix
@@ -39,10 +38,11 @@ def main(selected=None):
     X_val, y_val_raw = xy(val)
     X_test, y_test_raw = xy(test)
 
-    # Integer labels (XGBoost requires 0..K-1)
-    le = LabelEncoder().fit(df[target])
-    y_train, y_val, y_test = (le.transform(y) for y in (y_train_raw, y_val_raw, y_test_raw))
-    labels = le.classes_
+    # Integer labels 0..K-1 (XGBoost requires this) in the config's natural order
+    # (Free, Moderate, Heavy), so confusion matrices read low -> high congestion.
+    labels = d["state_labels"]
+    code = {lab: i for i, lab in enumerate(labels)}
+    y_train, y_val, y_test = (y.map(code).to_numpy() for y in (y_train_raw, y_val_raw, y_test_raw))
 
     registry = get_models(rs)
     names = selected or cfg["models"]
@@ -71,12 +71,18 @@ def main(selected=None):
             if split_name == "test":
                 plot_confusion_matrix(y, pred, labels, f"{name} — test", fig_dir / f"cm_{name}.png")
 
-        joblib.dump({"pipeline": pipe, "label_encoder": le}, mdl_dir / f"{name}.joblib")
+        joblib.dump({"pipeline": pipe, "labels": labels}, mdl_dir / f"{name}.joblib")
         r = rows[-1]
         print(f"{name:<14} acc={r['accuracy']:.3f}  macroF1={r['macro_f1']:.3f}  ({fit_s:.1f}s)")
 
+    # Update metrics.csv instead of overwriting it: replace only the rows of the
+    # models trained in this run, and keep the rows of every other model.
     results = pd.DataFrame(rows).round(4)
-    results.to_csv(res_dir / "metrics.csv", index=False)
+    out = res_dir / "metrics.csv"
+    if out.exists():
+        old = pd.read_csv(out)
+        results = pd.concat([old[~old.model.isin(results.model)], results], ignore_index=True)
+    results.to_csv(out, index=False)
     print("\nTest-set leaderboard:")
     print(results[results.split == "test"].sort_values("macro_f1", ascending=False).to_string(index=False))
 
