@@ -59,9 +59,10 @@ Each row is "district d at hour t". Its features are things known at hour t, and
 1. Drop exact duplicate rows in every table.
 2. The label is looked up at exactly `(district, t + h)`, not with `shift()`. Rows whose t+h value is missing (sensor failure, or the last hour) are dropped. Rows whose **current** sensor failed are kept: their features are NaN and the pipeline's imputer fills them.
 3. `sensor_status` from each table is renamed to `<table>_sensor_status`. The `grid_capacity_mwh` column in `districts` is dropped because `power_grid` already has it.
-4. `drop_cols: [district_name]`, because it duplicates `district_id`.
+4. `drop_cols` removes 14 columns: `district_name` (duplicates `district_id`) and 13 redundant columns found in notebook 03, section 6. Nine are exact or near-exact copies of kept columns (e.g. `weekend_flag` = `is_weekend`, `accident_flag` = `accident_count > 0`, `grid_stress_index` = `grid_load_percent − 40` plus 5 for a heatwave and 5 for a storm, `feels_like_c` ≈ `temperature_c`). The other four are the non-traffic `*_sensor_status` columns, which are unrelated to the label. No column is dropped for leakage. Each column's reason is written next to it in `configs/config.yaml`.
+5. Lag and rolling features (M4) are added per district before the target is built, if `features.add_lag_features` is true.
 
-Result: **520,802 rows × 67 columns**, including `timestamp` and the target.
+Result: **520,802 rows × 72 columns**, including `timestamp` and the target: 54 joined columns after `drop_cols`, plus 18 lag/rolling features.
 
 ## Split
 
