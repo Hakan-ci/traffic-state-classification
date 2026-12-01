@@ -14,7 +14,7 @@ These were decided in Phase 1. Details are in [data/README.md](data/README.md).
 |---|---|---|
 | Task | Predict the state of district *d* at hour **t+1** using everything known at hour *t* | A realistic use case. Current speed and volume are legitimate inputs because the label comes from the next hour. |
 | Target | `traffic_state`, **derived** from `congestion_index` at t+1 (the raw data has no state column) | Free < 25 ≤ Moderate < 50 ≤ Heavy → **52% / 31% / 17%** |
-| Features | traffic at t + districts, weather, public transport, air quality, power grid, emergencies (all at t) + city events scheduled for t+1 | 520,802 rows × 67 columns |
+| Features | traffic at t + districts, weather, public transport, air quality, power grid, emergencies (all at t) + city events scheduled for t+1 | 520,802 rows × 72 columns (54 after `drop_cols` + 18 lag/rolling features) |
 | Split | Chronological 70/10/20 on timestamps; the last hour before each cut-off is dropped | Labels never come from a later split |
 | Primary metric | **Macro-F1** (we also report accuracy, balanced accuracy and weighted-F1) | Classes are imbalanced |
 | Baseline to beat | **Persistence**: next hour's state = current state → **77.9% accuracy, 0.750 macro-F1** (test) | A model that can't beat this has learned nothing useful |

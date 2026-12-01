@@ -12,7 +12,7 @@ Read these before starting. Details are in [README.md](README.md#task--key-decis
 - **Current-hour `congestion_index`, `average_speed_kmh` and `traffic_volume` are legitimate features. Do not drop them.** Leakage now means *future* information (from t+1 or later).
 - **Primary metric:** macro-F1. **Baseline to beat:** persistence (current state = next state), 77.9% accuracy / 0.750 macro-F1 on test (`python -m src.train --models persistence`).
 - **Split:** chronological 70/10/20 via `time_split(..., horizon_h=1)`. Never use a random split.
-- Data loading (`load_traffic`) takes about 10 s and returns 520,802 rows × 67 columns with all tables joined.
+- Data loading (`load_traffic`) takes about 10 s and returns 520,802 rows × 72 columns with all tables joined (54 after `drop_cols` + 18 lag/rolling features).
 
 | ID | Name | Data area | Models | Slides |
 |----|------|-----------|--------|--------|

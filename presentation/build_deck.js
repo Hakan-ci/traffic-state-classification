@@ -337,7 +337,7 @@ pres.addSection({ title: SEC.data });
     [L("3 years", "3 yıl"), L("hourly, 2023–2025", "saatlik, 2023–2025")],
     ["20", L("districts (D01–D20)", "bölge (D01–D20)")],
     ["8", L("tables joined", "tablo birleştirildi")],
-    [L("520,802", "520 802"), L("rows × 67 columns after joins", "satır × 67 sütun (birleştirme sonrası)")],
+    [L("520,802", "520 802"), L("rows × 72 columns (incl. 18 lag features)", "satır × 72 sütun (18 gecikme özniteliği dahil)")],
   ];
   const sw = CW / 4;
   st.forEach(([v, l], i) => stat(s, MX + i * sw, 1.35, sw - 0.3, v, l));
@@ -374,12 +374,12 @@ pres.addSection({ title: SEC.data });
   s.addNotes(L(
     "M1 (Hakan): The data is a simulated digital twin of a city: 20 districts, every hour for 3 years. " +
     "The main table is traffic. We join weather, public transport, air quality and power grid on the same hour and district, plus the static district profile, scheduled city events for the next hour, and emergency dispatches in the current hour. " +
-    "After cleaning duplicates and joining we have about 520 thousand rows and 67 columns. Important: it is synthetic, which we come back to in the discussion.\n\n" +
+    "After cleaning duplicates, joining, dropping 14 redundant columns and adding 18 lag features we have about 520 thousand rows and 72 columns. Important: it is synthetic, which we come back to in the discussion.\n\n" +
     "Likely Q: Why join so many tables? A: They are all known at hour t, so they are fair inputs; the trees tell us later which ones matter.\n" +
     "Likely Q: What about missing values? A: About 1% per table, always whole-row sensor failures; imputed by median / most frequent.",
     "M1 (Hakan): Veri, bir şehrin simüle edilmiş dijital ikizi: 20 bölge, 3 yıl boyunca her saat. " +
     "Ana tablo trafik. Hava durumu, toplu taşıma, hava kalitesi ve elektrik şebekesini aynı saat ve bölge üzerinden birleştiriyoruz; ayrıca sabit bölge profilini, bir sonraki saat için planlanan şehir etkinliklerini ve mevcut saatteki acil çağrıları ekliyoruz. " +
-    "Tekrarları temizleyip birleştirdikten sonra yaklaşık 520 bin satır ve 67 sütun elde ediyoruz. Önemli: veri sentetik; tartışma bölümünde buna döneceğiz.\n\n" +
+    "Tekrarları temizleyip birleştirdikten, 14 gereksiz sütunu çıkarıp 18 gecikme özniteliği ekledikten sonra yaklaşık 520 bin satır ve 72 sütun elde ediyoruz. Önemli: veri sentetik; tartışma bölümünde buna döneceğiz.\n\n" +
     "Olası soru: Neden bu kadar çok tablo birleştirildi? Cevap: Hepsi t anında bilinir, yani adil girdilerdir; hangilerinin önemli olduğunu ağaç modelleri sonra gösteriyor.\n" +
     "Olası soru: Eksik değerler? Cevap: Tablo başına yaklaşık %1, her zaman tüm satırı etkileyen sensör arızası; medyan / en sık değer ile dolduruldu."
   ));
