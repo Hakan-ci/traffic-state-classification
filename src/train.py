@@ -13,7 +13,7 @@ from sklearn.pipeline import Pipeline
 
 from src.data import ROOT, load_config, load_traffic, time_split
 from src.evaluate import compute_metrics, plot_confusion_matrix
-from src.features import add_time_features, build_preprocessor
+from src.features import add_lag_features, add_time_features, build_preprocessor
 from src.models import get_models
 
 
@@ -23,6 +23,9 @@ def main(selected=None):
     target, time_col = d["target"], d["time_col"]
 
     df = load_traffic(cfg)
+    # Lag/rolling features use past rows only, so they are computed before the split
+    # (val/test rows can look back into the previous period). No-op if the flag is false.
+    df = add_lag_features(df, cfg)
     train, val, test = time_split(df, time_col, cfg["split"]["val_size"], cfg["split"]["test_size"],
                                    horizon_h=d["forecast_horizon_h"])
     print(f"Split sizes  train={len(train)}  val={len(val)}  test={len(test)}")
