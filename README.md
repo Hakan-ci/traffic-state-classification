@@ -1,8 +1,23 @@
 # 🚦 Traffic State Classification — Smart City Digital Twin
 
-Class project: predicting **traffic state** from urban sensor data using classical ML and gradient boosting models.
+Class project: **forecasting each district's traffic state 1 hour ahead** from urban sensor data, using classical ML and gradient boosting models.
 
-**Dataset:** [Smart City Digital Twin Ecosystem Dataset (Kaggle)](https://www.kaggle.com/datasets/razanihababdellatif/smart-city-digital-twin-ecosystem-dataset): a synthetic, multi-table dataset covering 3 years of simulated urban dynamics.
+**Dataset:** [Smart City Digital Twin Ecosystem Dataset (Kaggle)](https://www.kaggle.com/datasets/razanihababdellatif/smart-city-digital-twin-ecosystem-dataset): a synthetic, multi-table dataset covering 3 years (2023–2025) of simulated hourly data for 20 districts.
+
+---
+
+## Task & key decisions
+
+These were decided in Phase 1. Details are in [data/README.md](data/README.md).
+
+| Decision | Choice | Why |
+|---|---|---|
+| Task | Predict the state of district *d* at hour **t+1** using everything known at hour *t* | A realistic use case. Current speed and volume are legitimate inputs because the label comes from the next hour. |
+| Target | `traffic_state`, **derived** from `congestion_index` at t+1 (the raw data has no state column) | Free < 25 ≤ Moderate < 50 ≤ Heavy → **52% / 31% / 17%** |
+| Features | traffic at t + districts, weather, public transport, air quality, power grid, emergencies (all at t) + city events scheduled for t+1 | 520,802 rows × 67 columns |
+| Split | Chronological 70/10/20 on timestamps; the last hour before each cut-off is dropped | Labels never come from a later split |
+| Primary metric | **Macro-F1** (we also report accuracy, balanced accuracy and weighted-F1) | Classes are imbalanced |
+| Baseline to beat | **Persistence**: next hour's state = current state → **77.5% accuracy** | A model that can't beat this has learned nothing useful |
 
 ---
 
@@ -56,9 +71,9 @@ traffic-state-classification/
 ## Setup
 
 ```bash
-git clone https://github.com/<your-org>/traffic-state-classification.git
+git clone https://github.com/Hakan-ci/traffic-state-classification.git
 cd traffic-state-classification
-python -m venv .venv
+python3.12 -m venv .venv           # tested with Python 3.12 (or: uv venv --python 3.12 .venv)
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
@@ -76,7 +91,7 @@ Or download the files manually from Kaggle and put them in `data/raw/`.
 
 ### Configure
 
-Open `configs/config.yaml` and set the values marked `TODO`: the traffic file name, the target column and the timestamp column.
+`configs/config.yaml` is already set up. The main settings are `forecast_horizon_h` (1), `state_bins` / `state_labels` (the class cut-offs), `join_tables` (which context tables to join) and `drop_cols`. Change them there, not in the code.
 
 ### Run
 
@@ -95,21 +110,20 @@ The run writes:
 
 ## Results
 
+Test set (2025-05-26 → 2025-12-31). Sorted by macro-F1.
+
 | Model | Accuracy | Balanced Acc. | Macro-F1 |
 |-------|---------:|--------------:|---------:|
-| Dummy | – | – | – |
+| Persistence (rule baseline) | 0.775 | – | – |
+| Dummy | 0.519 | 0.333 | 0.228 |
 | … | | | |
 
-*(Fill these in from `reports/results/metrics.csv`.)*
+*(Fill these in from the official `reports/results/metrics.csv` at the end of Phase 2. The Persistence and Dummy rows come from the Phase 1 sanity run.)*
 
 ---
 
 ## Team
 
-| Name | Role / Responsibility |
-|------|----------------------|
-| Hakan | |
-| | |
-| | |
+Four members (M1–M4). Names, roles, models and slides are in [TASKS.md](TASKS.md).
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the git workflow.

@@ -42,5 +42,6 @@ Start with a type: `feat:`, `fix:`, `eda:`, `model:`, `docs:`, `test:`, `refacto
 
 ## Experiments
 - Use `random_state: 42` from the config so everyone's results are reproducible.
+- Don't commit your local `reports/results/metrics.csv` or `cm_*.png`. Only M1's official end-of-Phase-2 run is committed.
 - Every model is evaluated on the **same chronological test set**. Don't create your own random split, or your numbers won't be comparable.
 - To add a model, register it in `src/models.py`. Then everyone can run it with `python -m src.train --models <name>`.
