@@ -39,12 +39,12 @@ Read these before starting. Details are in [README.md](README.md#task--key-decis
 - Branch: `eda/data-overview`
 
 ### M2: Target & time analysis
-- [ ] Start from the class distribution in notebook 01 / `reports/figures/target_distribution.png` (already done) and discuss the imbalance
-- [ ] **Transition matrix:** state at t → state at t+1, overall and by hour of day. Where does persistence fail? (Rush-hour onsets are the interesting cases.)
-- [ ] Traffic state by hour of day, day of week and month (heatmap or line plots)
-- [ ] Does the class distribution shift between train, val and test? (Because of the chronological split, this matters.)
-- [ ] Save the figures to `reports/figures/`
-- [ ] Notebook: `02_target_time_<initials>.ipynb`
+- [x] Start from the class distribution in notebook 01 / `reports/figures/target_distribution.png` (already done) and discuss the imbalance
+- [x] **Transition matrix:** state at t → state at t+1, overall and by hour of day. Where does persistence fail? (Rush-hour onsets are the interesting cases.)
+- [x] Traffic state by hour of day, day of week and month (heatmap or line plots)
+- [x] Does the class distribution shift between train, val and test? (Because of the chronological split, this matters.)
+- [x] Save the figures to `reports/figures/`
+- [x] Notebook: `02_target_time_<initials>.ipynb`
 - Branch: `eda/target-time`
 
 ### M3: Feature & leakage analysis
@@ -76,9 +76,9 @@ Everyone uses the **same split and preprocessing** from `src/`. Tuning happens o
 - Notebook: `05_linear_<initials>.ipynb`, `09_results_<initials>.ipynb`
 
 ### M2: k-NN, SVM
-- [ ] k-NN: **subsample the training set** like SVM (`train.svm_max_samples`). Predicting 104k test rows against 364k training rows is very slow. Then tune `k`, compare `weights="uniform"` vs. `"distance"`, plot validation F1 against k
-- [ ] SVM: compare linear and RBF kernels and tune `C` / `gamma` (subsample if it's slow)
-- [ ] Confusion matrices: your models vs. the best model. Which classes get confused?
+- [x] k-NN: **subsample the training set** like SVM (`train.svm_max_samples`). Predicting 104k test rows against 364k training rows is very slow. Then tune `k`, compare `weights="uniform"` vs. `"distance"`, plot validation F1 against k *(done with the training-set size as a tuned setting: the full set scores +0.028 val macro-F1 over 20k and predicts in seconds, so k-NN uses all rows; accepted in PR #12)*
+- [x] SVM: compare linear and RBF kernels and tune `C` / `gamma` (subsample if it's slow)
+- [ ] Confusion matrices: your models vs. the best model. Which classes get confused? *(validation part done in notebook 06: M2 models vs. persistence; the comparison with the overall best model follows on slide 9 from the official `cm_*.png`)*
 - Notebook: `06_knn_svm_<initials>.ipynb`
 
 ### M3: Decision Tree, Random Forest
