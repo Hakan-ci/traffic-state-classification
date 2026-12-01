@@ -11,6 +11,9 @@ models/*
 *.joblib
 *.pkl
 !reports/results/*.csv
+# Local-run outputs: only M1's official run is committed (git add -f)
+reports/results/metrics*.csv
+reports/figures/cm_*.png
 
 # --- CatBoost / LightGBM logs ---
 catboost_info/

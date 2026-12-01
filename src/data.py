@@ -115,9 +115,17 @@ def load_features_table(cfg: dict) -> pd.DataFrame:
 
 
 def load_traffic(cfg: dict) -> pd.DataFrame:
-    """Full modeling table: joined context + derived target, sorted by time."""
+    """Full modeling table: joined context + lag features + derived target, sorted by time.
+
+    Lag/rolling features are built on the full table BEFORE make_target(), because
+    make_target() drops rows without a value at t+h and those rows are still valid lag history.
+    Lags are only added when cfg["features"]["add_lag_features"] is true.
+    """
+    from src.features import add_lag_features
+
     d = cfg["data"]
     df = load_features_table(cfg)
+    df = add_lag_features(df, cfg)
     df = make_target(df, cfg)
     return df.sort_values([d["time_col"], "district_id"]).reset_index(drop=True)
 

@@ -18,7 +18,7 @@ from sklearn.metrics import accuracy_score, f1_score
 from xgboost import XGBClassifier
 
 from src.data import ROOT, load_config, load_traffic, time_split
-from src.features import add_lag_features, add_time_features, build_preprocessor
+from src.features import add_time_features, build_preprocessor
 
 ES_ROUNDS = 50
 MAX_TREES = 2000
@@ -91,7 +91,7 @@ def main(selected=None):
     d, rs = cfg["data"], cfg["random_state"]
     target, time_col = d["target"], d["time_col"]
 
-    df = add_lag_features(load_traffic(cfg), cfg)
+    df = load_traffic(cfg)  # context + lag features + 1h-ahead target
     train, val, _ = time_split(
         df,
         time_col,

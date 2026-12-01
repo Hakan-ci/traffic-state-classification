@@ -31,10 +31,11 @@ def get_models(rs: int = 42) -> dict:
         # Tuned (val macro-F1 0.9232): lr 0.05, 31 leaves, 372 trees
         "lightgbm": (lambda: LGBMClassifier(n_estimators=372, learning_rate=0.05, num_leaves=31,
                                             random_state=rs, verbose=-1), False),
-        # Tuned (val macro-F1 0.9236): lr 0.05, depth 6, 1990 iterations.
+        # Tuned (val macro-F1 0.9234): lr 0.1, depth 6, 890 iterations (early-stopped).
+        # lr 0.05 scored 0.9236 but ran into the 2000-iteration cap at ~2x the training time.
         # CatBoost can also take raw categorical columns (cat_features=...). It gets one-hot
         # input here to keep the pipeline the same for all models, which is a possible upgrade later.
-        "catboost": (lambda: CatBoostClassifier(iterations=1990, learning_rate=0.05, depth=6,
+        "catboost": (lambda: CatBoostClassifier(iterations=890, learning_rate=0.1, depth=6,
                                                 loss_function="MultiClass",
                                                 random_seed=rs, verbose=0), False),
     }
