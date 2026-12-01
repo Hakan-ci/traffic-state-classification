@@ -24,7 +24,8 @@ def main(selected=None):
     target, time_col = d["target"], d["time_col"]
 
     df = load_traffic(cfg)
-    train, val, test = time_split(df, time_col, cfg["split"]["val_size"], cfg["split"]["test_size"])
+    train, val, test = time_split(df, time_col, cfg["split"]["val_size"], cfg["split"]["test_size"],
+                                   horizon_h=d["forecast_horizon_h"])
     print(f"Split sizes  train={len(train)}  val={len(val)}  test={len(test)}")
     print(f"Train period {train[time_col].min()} -> {train[time_col].max()}")
     print(f"Test period  {test[time_col].min()} -> {test[time_col].max()}\n")

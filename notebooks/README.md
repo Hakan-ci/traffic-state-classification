@@ -4,7 +4,7 @@ Naming: `NN_topic_initials.ipynb`. Each person edits only their own notebooks.
 
 | # | Notebook | Owner | Purpose |
 |---|----------|-------|---------|
-| 01 | `01_eda_<initials>.ipynb` | | Tables, columns, target distribution, missing values |
+| 01 | `01_data_overview_hk.ipynb` | Hakan (M1) | Tables, how they relate, target definition, split check |
 | 02 | `02_feature_analysis_<initials>.ipynb` | | Correlations, time patterns, leaky-feature check |
 | 03 | `03_baselines_<initials>.ipynb` | | Dummy, LogReg, k-NN, SVM, Decision Tree |
 | 04 | `04_ensembles_<initials>.ipynb` | | RF, XGBoost, LightGBM, CatBoost + tuning |

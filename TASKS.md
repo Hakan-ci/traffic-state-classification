@@ -5,7 +5,7 @@ Fill in the names, then commit this file to `main`.
 
 | ID | Name | Data area | Models | Slides |
 |----|------|-----------|--------|--------|
-| **M1** | | Data loading & config | Dummy, Logistic Regression + results table | 1, 3, 6 (+ merge final deck) |
+| **M1** |Hakan| Data loading & config | Dummy, Logistic Regression + results table | 1, 3, 6 (+ merge final deck) |
 | **M2** | | Target & time analysis | k-NN, SVM | 2, 4, 9 |
 | **M3** | | Feature & leakage analysis | Decision Tree, Random Forest | 5, 10, 11 |
 | **M4** | | Feature engineering | XGBoost, LightGBM, CatBoost | 7, 8, 12 |
@@ -19,12 +19,12 @@ Fill in the names, then commit this file to `main`.
 > ⚠️ **M1 goes first.** Nobody can train until the `config.yaml` TODOs are filled in. M1 should finish this within 1–2 days.
 
 ### M1: Data loading & config
-- [ ] Download the dataset and list every table: rows, columns, dtypes and how the tables relate
-- [ ] Find the traffic table, the **target column** and its classes, and the **timestamp column**
-- [ ] Fill in the `TODO`s in `configs/config.yaml`
-- [ ] If the traffic data needs other tables (weather, events, …), add the join to `src/data.py`
-- [ ] Document the tables in `data/README.md`
-- [ ] Notebook: `01_data_overview_<initials>.ipynb`
+- [x] Download the dataset and list every table: rows, columns, dtypes and how the tables relate
+- [x] Find the traffic table, the **target column** and its classes, and the **timestamp column**
+- [x] Fill in the `TODO`s in `configs/config.yaml`
+- [x] If the traffic data needs other tables (weather, events, …), add the join to `src/data.py`
+- [x] Document the tables in `data/README.md`
+- [x] Notebook: `01_data_overview_<initials>.ipynb`
 - Branch: `eda/data-overview`
 
 ### M2: Target & time analysis

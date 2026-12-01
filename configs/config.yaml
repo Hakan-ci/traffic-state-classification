@@ -7,10 +7,18 @@ random_state: 42
 
 data:
   raw_dir: data/raw
-  traffic_file: traffic.csv        # TODO: actual file name of the traffic table
-  target: traffic_state            # TODO: actual target column name
-  time_col: timestamp              # TODO: actual datetime column name
-  drop_cols: []                    # IDs / leaky columns to drop, e.g. [record_id, congestion_index]
+  traffic_file: traffic.csv
+  time_col: timestamp
+  # The raw data has no traffic-state column: we derive it from congestion_index
+  # measured `forecast_horizon_h` hours AFTER each row (forecasting setup).
+  target: traffic_state
+  target_source: congestion_index
+  forecast_horizon_h: 1
+  state_bins: [25, 50]               # Free < 25 <= Moderate < 50 <= Heavy
+  state_labels: [Free, Moderate, Heavy]
+  # Extra tables joined onto traffic (see data/README.md). Remove names to skip them.
+  join_tables: [districts, weather, public_transport, air_quality, power_grid, city_events, emergency_events]
+  drop_cols: [district_name]         # district_name duplicates district_id
 
 features:
   add_time_features: true          # hour, day_of_week, month, is_weekend from time_col
