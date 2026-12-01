@@ -19,8 +19,9 @@ def add_lag_features(df: pd.DataFrame, cfg: dict) -> pd.DataFrame:
     """Add lag and rolling-mean features per group (e.g. district), PAST DATA ONLY.
 
     Must be called BEFORE add_time_features (needs the timestamp column).
-    - lag k: value k rows earlier within the same group
-    - rolling mean: mean of the previous w rows (current row excluded via shift(1))
+    - lag k: value at exactly (group, timestamp - k hours); NaN if that hour is missing
+    - rolling mean: time-based window over [t - w hours, t), the current row is excluded
+    Raises ValueError if a configured column does not exist.
     Controlled by cfg["features"]["add_lag_features"].
     """
     fcfg = cfg["features"]
@@ -29,27 +30,42 @@ def add_lag_features(df: pd.DataFrame, cfg: dict) -> pd.DataFrame:
 
     time_col = cfg["data"]["time_col"]
     group_col = fcfg["group_col"]
+    lag_cols = list(fcfg.get("lag_cols", []))
+    roll_cols = list(fcfg.get("rolling_cols", []))
+    lags = list(fcfg.get("lags", [1]))
+    windows = list(fcfg.get("rolling_windows", [3]))
 
-    df = df.copy()
-    df["_order"] = range(len(df))
-    df = df.sort_values([group_col, time_col])
-    grouped = df.groupby(group_col, sort=False)
+    needed = set(lag_cols) | set(roll_cols) | {group_col, time_col}
+    missing = sorted(c for c in needed if c not in df.columns)
+    if missing:
+        raise ValueError(f"add_lag_features: columns not found in data: {missing}")
 
-    for col in fcfg.get("lag_cols", []):
-        if col not in df.columns:
-            continue
-        for k in fcfg.get("lags", [1]):
-            df[f"{col}_lag{k}"] = grouped[col].shift(k)
+    orig_index = df.index
+    base = df.reset_index(drop=True)
+    keys = [group_col, time_col]
+    out = base
 
-    for col in fcfg.get("rolling_cols", []):
-        if col not in df.columns:
-            continue
-        for w in fcfg.get("rolling_windows", [3]):
-            df[f"{col}_roll{w}_mean"] = grouped[col].transform(
-                lambda s, w=w: s.shift(1).rolling(w, min_periods=1).mean()
-            )
+    # Exact-hour lag: look the value up at (group, timestamp - k hours)
+    for k in lags:
+        shifted = base[keys + lag_cols].drop_duplicates(keys).copy()
+        shifted[time_col] = shifted[time_col] + pd.Timedelta(hours=k)
+        shifted = shifted.rename(columns={c: f"{c}_lag{k}" for c in lag_cols})
+        out = out.merge(shifted, on=keys, how="left")
 
-    return df.sort_values("_order").drop(columns=["_order"])
+    # Time-based rolling mean over the previous w hours, current row excluded
+    for col in roll_cols:
+        d = base[keys + [col]].drop_duplicates(keys).sort_values(keys)
+        for w in windows:
+            r = (d.set_index(time_col)
+                  .groupby(group_col)[col]
+                  .rolling(f"{w}h", closed="left")
+                  .mean()
+                  .rename(f"{col}_roll{w}h_mean")
+                  .reset_index())
+            out = out.merge(r, on=keys, how="left")
+
+    out.index = orig_index
+    return out
 
 
 def build_preprocessor(X: pd.DataFrame, scale: bool):
