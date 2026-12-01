@@ -70,8 +70,8 @@ Everyone uses the **same split and preprocessing** from `src/`. Tuning happens o
 
 ### M1: Dummy, Logistic Regression + results table
 - [x] **Persistence baseline:** predict that next hour's state equals the current one (bin the current `congestion_index`), and add it as a row in `metrics.csv` / the leaderboard
-- [ ] Baseline numbers (Dummy) and a tuned LogReg (`C`, `class_weight="balanced"` vs. none)
-- [ ] Interpret the LogReg coefficients: which features push toward "Heavy"?
+- [x] Baseline numbers (Dummy) and a tuned LogReg (`C`, `class_weight="balanced"` vs. none)
+- [x] Interpret the LogReg coefficients: which features push toward "Heavy"?
 - [ ] Build the final comparison notebook that reads `reports/results/metrics.csv` and makes the leaderboard chart (macro-F1, accuracy, fit time)
 - Notebook: `05_linear_<initials>.ipynb`, `09_results_<initials>.ipynb`
 
