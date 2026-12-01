@@ -72,7 +72,7 @@ Everyone uses the **same split and preprocessing** from `src/`. Tuning happens o
 - [x] **Persistence baseline:** predict that next hour's state equals the current one (bin the current `congestion_index`), and add it as a row in `metrics.csv` / the leaderboard
 - [x] Baseline numbers (Dummy) and a tuned LogReg (`C`, `class_weight="balanced"` vs. none)
 - [x] Interpret the LogReg coefficients: which features push toward "Heavy"?
-- [ ] Build the final comparison notebook that reads `reports/results/metrics.csv` and makes the leaderboard chart (macro-F1, accuracy, fit time)
+- [x] Build the final comparison notebook that reads `reports/results/metrics.csv` and makes the leaderboard chart (macro-F1, accuracy, fit time)
 - Notebook: `05_linear_<initials>.ipynb`, `09_results_<initials>.ipynb`
 
 ### M2: k-NN, SVM
@@ -93,7 +93,7 @@ Everyone uses the **same split and preprocessing** from `src/`. Tuning happens o
 - [ ] Optional: CatBoost with native `cat_features` vs. one-hot encoding
 - Notebook: `08_boosting_<initials>.ipynb`
 
-✅ **End of Phase 2:** each person registers their best hyperparameters in `src/models.py` via a PR. M1 then deletes any local `reports/results/metrics.csv` (runs now update the file instead of overwriting it, so old rows would stay) and runs `python -m src.train` once on `main` to produce the official `metrics.csv` and the confusion matrices. These files are in `.gitignore`, so add them with `git add -f`.
+✅ **End of Phase 2:** each person registers their best hyperparameters in `src/models.py` via a PR. M1 then deletes any local `reports/results/metrics.csv` (runs now update the file instead of overwriting it, so old rows would stay) and runs `python -m src.train` once on `main` to produce the official `metrics.csv` and the confusion matrices. These files are in `.gitignore`, so add them with `git add -f`. Then re-run `notebooks/09_results_hk.ipynb` and commit its `09_*.png` figures and the README results table.
 
 > 📌 **Only that official run is committed.** Don't commit the `reports/results/metrics.csv` or `cm_*.png` files from your own local runs. They would conflict, and they mix tuned and untuned numbers.
 
