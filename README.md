@@ -17,7 +17,7 @@ These were decided in Phase 1. Details are in [data/README.md](data/README.md).
 | Features | traffic at t + districts, weather, public transport, air quality, power grid, emergencies (all at t) + city events scheduled for t+1 | 520,802 rows × 67 columns |
 | Split | Chronological 70/10/20 on timestamps; the last hour before each cut-off is dropped | Labels never come from a later split |
 | Primary metric | **Macro-F1** (we also report accuracy, balanced accuracy and weighted-F1) | Classes are imbalanced |
-| Baseline to beat | **Persistence**: next hour's state = current state → **77.5% accuracy** | A model that can't beat this has learned nothing useful |
+| Baseline to beat | **Persistence**: next hour's state = current state → **77.9% accuracy, 0.750 macro-F1** (test) | A model that can't beat this has learned nothing useful |
 
 ---
 
@@ -114,11 +114,11 @@ Test set (2025-05-26 → 2025-12-31). Sorted by macro-F1.
 
 | Model | Accuracy | Balanced Acc. | Macro-F1 |
 |-------|---------:|--------------:|---------:|
-| Persistence (rule baseline) | 0.775 | – | – |
+| Persistence (rule baseline) | 0.779 | 0.749 | 0.750 |
 | Dummy | 0.519 | 0.333 | 0.228 |
 | … | | | |
 
-*(Fill these in from the official `reports/results/metrics.csv` at the end of Phase 2. The Persistence and Dummy rows come from the Phase 1 sanity run.)*
+*(Fill these in from the official `reports/results/metrics.csv` at the end of Phase 2. The Persistence and Dummy rows are already from `python -m src.train --models persistence dummy`. Persistence bins the current `congestion_index` like the target, and uses the majority class for the ~1% of rows where it is missing.)*
 
 ---
 

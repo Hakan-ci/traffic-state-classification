@@ -2,6 +2,7 @@
 
 Each entry is (factory, needs_scaling). To add a model, add one line,
 and everyone can then run it with `python -m src.train --models <name>`.
+needs_scaling=None means the model gets the raw feature DataFrame (no preprocessing pipeline).
 
 Boosting hyperparameters were tuned on the validation set with
 `python -m src.tune_boosting` (early stopping on val picked n_estimators).
@@ -16,9 +17,15 @@ from sklearn.svm import SVC
 from sklearn.tree import DecisionTreeClassifier
 from xgboost import XGBClassifier
 
+from src.baselines import PersistenceClassifier
 
-def get_models(rs: int = 42) -> dict:
+
+def get_models(rs: int = 42, cfg: dict | None = None) -> dict:
+    d = (cfg or {}).get("data", {})
+    source, bins = d.get("target_source", "congestion_index"), d.get("state_bins", [25, 50])
     return {
+        # Rule baseline: next hour's state = current state (current congestion binned like the target)
+        "persistence": (lambda: PersistenceClassifier(source, bins), None),
         "dummy": (lambda: DummyClassifier(strategy="most_frequent"), False),
         "logreg": (lambda: LogisticRegression(max_iter=2000, random_state=rs), True),
         "knn": (lambda: KNeighborsClassifier(n_neighbors=15, n_jobs=-1), True),

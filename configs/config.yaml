@@ -54,6 +54,7 @@ train:
   svm_max_samples: 20000           # kernel SVM is O(n^2); subsample train set beyond this
 
 models:
+  - persistence
   - dummy
   - logreg
   - knn

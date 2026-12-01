@@ -13,7 +13,7 @@ Slides and owners match [TASKS.md](../TASKS.md) (Phase 3).
 | 5 | Key features, time patterns & leakage findings | M3 | notebook 02–03 |
 | 6 | Method: target definition, table joins, preprocessing, chronological split that drops the last hour before each cut-off (why not random?) | M1 | `src/data.py`, `data/README.md` |
 | 7 | Models overview: baseline → linear → distance → trees → boosting | M4 | `src/models.py` |
-| 8 | Results leaderboard (vs. the persistence baseline at 77.5% accuracy) | M4 | `reports/results/metrics.csv`, notebook 09 |
+| 8 | Results leaderboard (vs. the persistence baseline: 77.9% accuracy, 0.750 macro-F1) | M4 | `reports/results/metrics.csv`, notebook 09 |
 | 9 | Confusion matrices: best vs. worst model | M2 | `reports/figures/cm_*.png` |
 | 10 | Feature importance | M3 | notebook 07 |
 | 11 | Discussion: surprises, limits of synthetic data | M3 | |
