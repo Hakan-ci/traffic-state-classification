@@ -83,7 +83,7 @@ const NAMES = {
 const f3 = (x) => x.toFixed(3);
 const pct = (x) => L((100 * x).toFixed(1) + "%", "%" + (100 * x).toFixed(1));
 const P = (v) => L(v + "%", "%" + v); // Turkish puts % before the number
-const secs = (x) => Math.round(x) + " s";
+const secs = (x) => Math.round(x) + "\u00A0s"; // non-breaking space keeps "45 s" on one line
 
 // ---------------------------------------------------------------- layouts
 const footer = { x: MX, y: 7.05, w: 8, h: 0.3, fontFace: THEME.bodyFontFace, fontSize: 10, color: C.text2 };
@@ -202,24 +202,42 @@ const chartQuiet = {
   catAxisLineShow: false, valAxisLineShow: false,
 };
 
-// 3x3 confusion matrix drawn as shapes (row-normalised recall values).
-function confusion(s, x, y, cell, vals, title) {
+// 3x3 class matrix drawn as shapes (row-normalised shares). Used for confusion and transition matrices.
+function confusion(s, x, y, cell, vals, title, o = {}) {
   const labels = [L("Free", "Serbest"), L("Moderate", "Orta"), L("Heavy", "Yoğun")];
   const cls = [C.accent2, C.accent3, C.accent4];
-  text(s, title, { x, y: y - 0.55, w: cell * 3 + 1.2, h: 0.4, fontSize: 16, bold: true });
+  const fmt = o.fmt || ((v) => v.toFixed(2));
+  if (title) text(s, title, { x, y: y - 0.55, w: cell * 3 + 1.2, h: 0.4, fontSize: 16, bold: true });
   const gx = x + 1.2;
   labels.forEach((l, i) => {
-    text(s, l, { x, y: y + i * cell, w: 1.1, h: cell, fontSize: 12, align: "right", valign: "middle", color: cls[i], bold: true });
-    text(s, l, { x: gx + i * cell, y: y + 3 * cell + 0.05, w: cell, h: 0.3, fontSize: 12, align: "center", color: cls[i], bold: true });
+    text(s, l, { x, y: y + i * cell, w: 1.1, h: cell, fontSize: o.labelSize || 12, align: "right", valign: "middle", color: cls[i], bold: true });
+    text(s, l, { x: gx + i * cell - 0.1, y: y + 3 * cell + 0.05, w: cell + 0.2, h: 0.3, fontSize: o.labelSize || 12, align: "center", color: cls[i], bold: true });
   });
   vals.forEach((row, i) => row.forEach((v, j) => {
     const diag = i === j;
-    // Shade by value: teal for the diagonal, grey-to-red for errors
+    // Shade by value: teal for the diagonal, grey-to-red for off-diagonal shares
     const fill = diag ? "0E7C86" : v >= 0.1 ? "F4C7C3" : v >= 0.04 ? "FBE5E3" : "F6F7F8";
     s.addShape(pres.shapes.RECTANGLE, { objectName: id("cm_cell"), x: gx + j * cell, y: y + i * cell, w: cell, h: cell, fill: { color: fill }, line: { color: "FFFFFF", width: 2 } });
-    text(s, v.toFixed(2), { x: gx + j * cell, y: y + i * cell, w: cell, h: cell, fontSize: 18, bold: diag || v >= 0.1, align: "center", valign: "middle", color: diag ? C.background1 : C.text1 });
+    text(s, fmt(v), { x: gx + j * cell, y: y + i * cell, w: cell, h: cell, fontSize: o.fontSize || 18, bold: diag || v >= 0.1, align: "center", valign: "middle", color: diag ? C.background1 : C.text1 });
   }));
-  text(s, L("true ↓   predicted →", "gerçek ↓   tahmin →"), { x, y: y + 3 * cell + 0.05, w: 1.1, h: 0.3, fontSize: 10, color: "5B6770", align: "right" });
+  text(s, o.axis || L("true ↓   predicted →", "gerçek ↓   tahmin →"), { x: x - 0.2, y: y + 3 * cell + 0.05, w: 1.25, h: 0.3, fontSize: o.axisSize || 10, color: "5B6770", align: "right" });
+}
+
+// Native table: teal header, zebra rows, optional highlighted rows (indexes into `rows`).
+function table(s, header, rows, o) {
+  const al = o.align || [];
+  const head = header.map((h, j) => ({ text: h, options: { bold: true, color: "FFFFFF", fill: { color: HEX.accent1 }, align: al[j] || "left" } }));
+  const body = rows.map((r, i) => r.map((c, j) => {
+    const hl = (o.highlight || []).includes(i);
+    return { text: String(c), options: {
+      bold: hl || (j === 0 && o.boldFirst), color: hl ? HEX.accent1 : HEX.dk1,
+      fill: { color: i % 2 ? "FFFFFF" : "F1F3F5" }, align: al[j] || "left" } };
+  }));
+  s.addTable([head, ...body], {
+    x: o.x, y: o.y, w: o.w, colW: o.colW, rowH: o.rowH || 0.36, fontSize: o.fontSize || 13,
+    fontFace: THEME.bodyFontFace, valign: "middle", margin: 0.06,
+    border: { type: "solid", pt: 1, color: "FFFFFF" }, objectName: id("table"),
+  });
 }
 
 // ================================================================ SLIDES
@@ -258,25 +276,33 @@ pres.addSection({ title: SEC.intro });
 // ---- 2. Problem (M2)
 {
   const s = newSlide("CONTENT", SEC.intro, L("Why forecast traffic state one hour ahead?", "Neden bir saat önceden tahmin etmeli?"), "M2");
-  bullets(s, [
-    [{ text: L("Act before congestion builds: ", "Sıkışıklık oluşmadan önlem alın: "), bold: true }, { text: L("re-route traffic, retime signals, add buses", "trafiği yönlendirin, sinyal sürelerini ayarlayın, otobüs ekleyin") }],
-    [{ text: L("One hour is actionable: ", "Bir saat, harekete geçmek için yeterli: "), bold: true }, { text: L("long enough to respond, short enough to forecast well", "müdahale için yeterince uzun, iyi tahmin için yeterince kısa") }],
-    [{ text: L("A three-class state ", "Üç sınıflı durum "), bold: true }, { text: L("(Free / Moderate / Heavy) is what operators and drivers act on", "(Serbest / Orta / Yoğun), operatörlerin ve sürücülerin karar verdiği bilgidir") }],
-  ], { x: MX, y: 1.6, w: 5.6, h: 2.8, fontSize: L(18, 17) });
+  const why = [
+    [L("Act before congestion builds", "Sıkışıklık oluşmadan önlem al"), L("re-route traffic, retime signals, add buses", "trafiği yönlendir, sinyalleri ayarla, otobüs ekle")],
+    [L("One hour is actionable", "Bir saat harekete geçmeye yeter"), L("long enough to respond, short enough to forecast well", "müdahale için yeterince uzun, iyi tahmin için yeterince kısa")],
+    [L("Three classes operators use", "Operatörlerin kullandığı üç sınıf"), L("Free / Moderate / Heavy instead of a raw index", "ham endeks yerine Serbest / Orta / Yoğun")],
+  ];
+  why.forEach(([h, b], i) => {
+    const y = 1.45 + i * 1.0;
+    card(s, MX, y, 5.8, 0.85);
+    s.addShape(pres.shapes.OVAL, { objectName: id("step_num"), x: MX + 0.2, y: y + 0.2, w: 0.45, h: 0.45, fill: { color: C.accent1 }, line: { color: C.accent1 } });
+    text(s, String(i + 1), { x: MX + 0.2, y: y + 0.2, w: 0.45, h: 0.45, fontSize: 16, bold: true, color: C.background1, align: "center", valign: "middle" });
+    text(s, [{ text: h, options: { bold: true, breakLine: true } }, { text: b, options: { color: "4A545E", fontSize: 13 } }],
+      { x: MX + 0.85, y: y + 0.08, w: 4.8, h: 0.7, fontSize: 16, valign: "middle" });
+  });
 
   // t -> t+1 diagram
-  const y0 = 1.75, bx = 6.9;
-  card(s, bx, y0, 2.4, 2.3);
+  const y0 = 1.45, bx = 6.9;
+  card(s, bx, y0, 2.4, 2.85);
   text(s, L("Hour t", "Saat t"), { x: bx + 0.2, y: y0 + 0.2, w: 2.0, h: 0.4, fontSize: 18, bold: true, color: C.accent1 });
   text(s, L("Everything known now: traffic, weather, transit, air quality, grid, district, calendar, past hours",
-    "Şu an bilinen her şey: trafik, hava, toplu taşıma, hava kalitesi, elektrik şebekesi, bölge, takvim, geçmiş saatler"), { x: bx + 0.2, y: y0 + 0.65, w: 2.0, h: 1.55, fontSize: 13 });
-  s.addShape(pres.shapes.RIGHT_ARROW, { objectName: id("arrow"), x: bx + 2.55, y: y0 + 0.85, w: 0.8, h: 0.55, fill: { color: C.accent5 }, line: { color: C.accent5 } });
-  text(s, "model", { x: bx + 2.45, y: y0 + 1.45, w: 1.0, h: 0.3, fontSize: 11, color: "5B6770", align: "center" });
-  card(s, bx + 3.5, y0, 2.4, 2.3);
+    "Şu an bilinen her şey: trafik, hava, toplu taşıma, hava kalitesi, elektrik şebekesi, bölge, takvim, geçmiş saatler"), { x: bx + 0.2, y: y0 + 0.7, w: 2.0, h: 1.9, fontSize: 13 });
+  s.addShape(pres.shapes.RIGHT_ARROW, { objectName: id("arrow"), x: bx + 2.55, y: y0 + 1.1, w: 0.8, h: 0.55, fill: { color: C.accent5 }, line: { color: C.accent5 } });
+  text(s, "model", { x: bx + 2.45, y: y0 + 1.7, w: 1.0, h: 0.3, fontSize: 11, color: "5B6770", align: "center" });
+  card(s, bx + 3.5, y0, 2.4, 2.85);
   text(s, L("Hour t + 1", "Saat t + 1"), { x: bx + 3.7, y: y0 + 0.2, w: 2.0, h: 0.4, fontSize: 18, bold: true, color: C.accent1 });
   [[FREE, C.accent2], [MOD, C.accent3], [HEAVY, C.accent4]].forEach(([l, c], i) => {
-    dot(s, bx + 3.75, y0 + 0.82 + i * 0.45, 0.28, c);
-    text(s, l, { x: bx + 4.15, y: y0 + 0.78 + i * 0.45, w: 1.6, h: 0.36, fontSize: 15, valign: "middle" });
+    dot(s, bx + 3.75, y0 + 0.9 + i * 0.55, 0.32, c);
+    text(s, l, { x: bx + 4.2, y: y0 + 0.88 + i * 0.55, w: 1.6, h: 0.36, fontSize: 16, valign: "middle" });
   });
 
   card(s, MX, 4.75, CW, 1.75, "E7F2F3");
@@ -293,13 +319,13 @@ pres.addSection({ title: SEC.intro });
     "M2 (Hamzeh): Traffic operators need to know where congestion will be soon, not where it is now. One hour gives time to act. " +
     "We frame it as classification: for every district and hour t, predict the state at t+1. Because the label is in the future, using the current measurements is not leakage. " +
     "The honest baseline is persistence, which already gets 78% because traffic is sticky; a model is only useful if it beats that.\n\n" +
-    "Likely Q: Why classification, not regression on congestion? A: Operators act on states; we also keep the regression target in the data for future work.\n" +
-    "Likely Q: Why one hour? A: It is the decision horizon for signal timing and re-routing; longer horizons are future work.",
+    "Likely Q: Why classification, not regression on congestion? A: Operators act on states; the regression target is still in the data if needed.\n" +
+    "Likely Q: Why one hour? A: It is the decision horizon for signal timing and re-routing; we did not test longer horizons in this project.",
     "M2 (Hamzeh): Trafik operatörleri sıkışıklığın şu an nerede olduğunu değil, yakında nerede olacağını bilmek ister. Bir saat, harekete geçmek için zaman tanır. " +
     "Problemi sınıflandırma olarak kurduk: her bölge ve saat t için t+1'deki durumu tahmin ediyoruz. Etiket gelecekte olduğu için anlık ölçümleri kullanmak sızıntı değildir. " +
     "Dürüst referans noktası kalıcılık kuralıdır; trafik 'yapışkan' olduğu için zaten %78 doğru. Bir model ancak bunu geçerse işe yarar.\n\n" +
-    "Olası soru: Neden sıkışıklık üzerinde regresyon değil de sınıflandırma? Cevap: Operatörler durumlara göre karar verir; regresyon hedefi gelecekteki çalışmalar için veride duruyor.\n" +
-    "Olası soru: Neden bir saat? Cevap: Sinyal süresi ve yönlendirme kararları için ufuk budur; daha uzun ufuklar gelecek çalışma."
+    "Olası soru: Neden sıkışıklık üzerinde regresyon değil de sınıflandırma? Cevap: Operatörler durumlara göre karar verir; gerekirse regresyon hedefi veride duruyor.\n" +
+    "Olası soru: Neden bir saat? Cevap: Sinyal süresi ve yönlendirme kararları için ufuk budur; daha uzun ufukları bu projede test etmedik."
   ));
 }
 
@@ -362,10 +388,10 @@ pres.addSection({ title: SEC.data });
 // ---- 4. Target (M2)
 {
   const s = newSlide("CONTENT", SEC.data, L("Target: sticky, except at rush-hour edges", "Hedef: kalıcı, yoğun saat geçişleri hariç"), "M2");
-  // Thresholds strip
+  // Class shares
   text(s, L("Derived from congestion_index at t + 1", "t + 1'deki congestion_index'ten türetildi"), { x: MX, y: 1.4, w: 4.4, h: 0.35, fontSize: 15, bold: true });
   const seg = [[FREE, "< 25", C.accent2, 0.521], [MOD, "25–50", C.accent3, 0.311], [HEAVY, "≥ 50", C.accent4, 0.168]];
-  const sx = MX, sy = 1.85, sw = 4.2;
+  const sx = MX, sy = 1.85, sw = 4.3;
   let cx = sx;
   seg.forEach(([l, r, c, p]) => {
     const w = sw * p;
@@ -374,28 +400,33 @@ pres.addSection({ title: SEC.data });
     cx += w;
   });
   seg.forEach(([l, r, c], i) => {
-    dot(s, sx, 2.6 + i * 0.4, 0.22, c);
-    text(s, [{ text: l + "  ", options: { bold: true } }, { text: L("congestion ", "sıkışıklık ") + r, options: { color: "5B6770" } }], { x: sx + 0.35, y: 2.55 + i * 0.4, w: 3.8, h: 0.32, fontSize: 14, valign: "middle" });
+    const lx = sx + i * 1.45;
+    dot(s, lx, 2.58, 0.2, c);
+    text(s, [{ text: l, options: { bold: true, breakLine: true } }, { text: r, options: { color: "5B6770" } }], { x: lx + 0.28, y: 2.5, w: 1.15, h: 0.55, fontSize: 12 });
   });
-  bullets(s, [
-    [{ text: L("Imbalanced 3 : 1 ", "Dengesiz (3 : 1) "), bold: true }, { text: L("→ macro-F1 is our main metric", "→ ana metriğimiz macro-F1") }],
-    [{ text: L("Sticky: ", "Kalıcı: "), bold: true }, { text: L("87% of Free, 67% of Moderate, 72% of Heavy hours keep their state", "Serbest saatlerin %87'si, Orta'nın %67'si, Yoğun'un %72'si durumunu korur") }],
-    [{ text: L("Persistence fails in 6 hours ", "Kalıcılık 6 saatte başarısız "), bold: true }, { text: L("(06, 07, 10, 16, 20, 23): right only ~40% there, 91% elsewhere", "(06, 07, 10, 16, 20, 23): orada yalnızca ~%40, diğer saatlerde %91 doğru") }],
-    [{ text: L("No drift ", "Kayma yok "), bold: true }, { text: L("between train / val / test (Heavy 16.8 / 16.6 / 17.1%)", "eğitim / doğrulama / test arasında (Yoğun %16.8 / %16.6 / %17.1)") }],
-  ], { x: MX, y: 3.95, w: 4.4, h: 2.9, fontSize: 15 });
-  imgFit(s, "02_persistence_by_hour.png", 5.2, 1.35, W - MX - 5.2, 5.0, L("Stacked bars per target hour: share of rows where the state stays the same, escalates or de-escalates. Six transition hours drop to about 40% same state.",
+
+  // Transition matrix (notebook 02, training split, row %)
+  text(s, L("State now → state next hour (training split)", "Şimdi → sonraki saat (eğitim verisi)"), { x: MX, y: 3.3, w: 4.5, h: 0.35, fontSize: 15, bold: true });
+  confusion(s, MX - 0.15, 3.8, 0.8, [[0.872, 0.119, 0.008], [0.200, 0.665, 0.135], [0.026, 0.249, 0.724]], null,
+    { fmt: (v) => P((v * 100).toFixed(0)), fontSize: 15, labelSize: 11, axisSize: 9, axis: L("now ↓  next →", "şimdi ↓  sonra →") });
+
+  imgFit(s, "02_persistence_by_hour.png", 5.3, 1.35, W - MX - 5.3, 4.6, L("Stacked bars per target hour: share of rows where the state stays the same, escalates or de-escalates. Six transition hours drop to about 40% same state.",
     "Hedef saat başına yığılmış çubuklar: durumun aynı kaldığı, kötüleştiği veya iyileştiği satırların payı. Altı geçiş saatinde aynı kalma payı yaklaşık %40'a düşer."));
-  caption(s, L("Training split, notebook 02. Grey = persistence right; orange/blue = state changes.",
-    "Eğitim verisi, notebook 02. Gri = kalıcılık doğru; turuncu/mavi = durum değişiyor."), { x: 5.2, y: 6.45, w: W - MX - 5.2, h: 0.3 });
+  card(s, 5.3, 5.85, W - MX - 5.3, 0.95, "E7F2F3");
+  text(s, [
+    { text: L("Persistence fails in 6 hours ", "Kalıcılık 6 saatte başarısız "), options: { bold: true, color: C.accent1 } },
+    { text: L("(06, 07, 10, 16, 20, 23): right only ~40% there, 91% elsewhere. No class drift between train / val / test.",
+      "(06, 07, 10, 16, 20, 23): orada ~%40, diğer saatlerde %91 doğru. Bölümler arasında sınıf kayması yok.") },
+  ], { x: 5.5, y: 5.85, w: W - MX - 5.7, h: 0.95, fontSize: 14, valign: "middle" });
   s.addNotes(L(
     "M2 (Hamzeh): The raw data has no state column, so we cut next hour's congestion index at 25 and 50. Free is half the data, Heavy only 17%, so we report macro-F1. " +
-    "The state is sticky: most hours keep the state they had. But look at the chart: in six hours (night/day switch at 06 and 23, rush-hour start and end at 07, 10, 16, 20) persistence is right only about 40% of the time. These hours hold two thirds of all persistence errors, so this is exactly where a model can win. " +
-    "The class mix does not drift between train, validation and test, so the chronological split is fair.\n\n" +
+    "The matrix shows the state is sticky: 87% of Free hours stay Free, 67% of Moderate and 72% of Heavy keep their state. But look at the chart: in six hours (night/day switch at 06 and 23, rush-hour start and end at 07, 10, 16, 20) persistence is right only about 40% of the time. These hours hold two thirds of all persistence errors, so this is exactly where a model can win. " +
+    "The class mix does not drift between train, validation and test (Heavy 16.8 / 16.6 / 17.1%), so the chronological split is fair.\n\n" +
     "Likely Q: Why 25 and 50? A: Fixed in Phase 1 to give three usable classes (52/31/17%) on the 0–120 index; they live in configs/config.yaml and can be changed.\n" +
     "Likely Q: Is 17% Heavy enough? A: Yes for trees and boosting; for the SVMs class_weight='balanced' even lowered macro-F1 slightly.",
     "M2 (Hamzeh): Ham veride durum sütunu yok; bu yüzden bir sonraki saatin sıkışıklık endeksini 25 ve 50'den bölüyoruz. Verinin yarısı Serbest, Yoğun yalnızca %17; bu nedenle macro-F1 raporluyoruz. " +
-    "Durum kalıcıdır: çoğu saat önceki durumunu korur. Ama grafiğe bakın: altı saatte (06 ve 23'te gece/gündüz geçişi; 07, 10, 16, 20'de yoğun saat başlangıcı ve bitişi) kalıcılık yalnızca yaklaşık %40 doğru. Bu saatler kalıcılık hatalarının üçte ikisini içeriyor; modelin kazanabileceği yer tam olarak burası. " +
-    "Sınıf dağılımı eğitim, doğrulama ve test arasında kaymıyor; dolayısıyla kronolojik bölme adil.\n\n" +
+    "Matris durumun kalıcı olduğunu gösteriyor: Serbest saatlerin %87'si Serbest kalıyor, Orta'nın %67'si ve Yoğun'un %72'si durumunu koruyor. Ama grafiğe bakın: altı saatte (06 ve 23'te gece/gündüz geçişi; 07, 10, 16, 20'de yoğun saat başlangıcı ve bitişi) kalıcılık yalnızca yaklaşık %40 doğru. Bu saatler kalıcılık hatalarının üçte ikisini içeriyor; modelin kazanabileceği yer tam olarak burası. " +
+    "Sınıf dağılımı eğitim, doğrulama ve test arasında kaymıyor (Yoğun %16.8 / %16.6 / %17.1); dolayısıyla kronolojik bölme adil.\n\n" +
     "Olası soru: Neden 25 ve 50? Cevap: 1. aşamada 0–120 endeksinde kullanılabilir üç sınıf (%52/%31/%17) verecek şekilde sabitlendi; configs/config.yaml içinde duruyor ve değiştirilebilir.\n" +
     "Olası soru: %17 Yoğun yeterli mi? Cevap: Ağaçlar ve boosting için evet; SVM'lerde class_weight='balanced' macro-F1'i hatta biraz düşürdü."
   ));
@@ -515,37 +546,49 @@ pres.addSection({ title: SEC.results });
 {
   const s = newSlide("CONTENT", SEC.results, L("Models: from a simple rule to boosting", "Modeller: basit kuraldan boosting'e"), "M4");
   const fam = [
-    [L("Baseline", "Referans"), L("Dummy, Persistence", "Dummy, Kalıcılık"), L("majority class; next hour = this hour", "çoğunluk sınıfı; sonraki saat = bu saat")],
-    [L("Linear", "Doğrusal"), L("Logistic Regression", "Lojistik Regresyon"), L("tuned C, class weights", "ayarlı C, sınıf ağırlıkları")],
-    [L("Distance", "Mesafe"), "k-NN, SVM", L("k = 31; RBF kernel, C / γ grid", "k = 31; RBF çekirdek, C / γ ızgarası")],
-    [L("Trees", "Ağaçlar"), L("Decision Tree, Random Forest", "Karar Ağacı, Rastgele Orman"), L("depth 12; 25 trees, depth 25", "derinlik 12; 25 ağaç, derinlik 25")],
-    ["Boosting", "XGBoost, LightGBM, CatBoost", L("learning rate, depth / leaves, early stopping", "öğrenme oranı, derinlik / yaprak, erken durdurma")],
+    [L("Baseline", "Referans"), L("Dummy, Persistence", "Dummy, Kalıcılık"), L("fixed rules, no learning", "sabit kurallar, öğrenme yok")],
+    [L("Linear", "Doğrusal"), L("Logistic Regression", "Lojistik Regresyon"), L("one weight per feature", "öznitelik başına bir ağırlık")],
+    [L("Distance", "Mesafe"), "k-NN, SVM", L("compare with similar past hours", "benzer geçmiş saatlerle karşılaştır")],
+    [L("Trees", "Ağaçlar"), L("Decision Tree, Random Forest", "Karar Ağacı, Rastgele Orman"), L("if-then splits on features", "öznitelikler üzerinde eğer-ise bölmeleri")],
+    ["Boosting", "XGBoost, LightGBM, CatBoost", L("each tree fixes the previous trees' errors", "her ağaç öncekilerin hatalarını düzeltir")],
   ];
   const fw = (CW - 4 * 0.35) / 5;
   fam.forEach(([h, m, d], i) => {
-    const x = MX + i * (fw + 0.35), y = 1.5;
+    const x = MX + i * (fw + 0.35), y = 1.4;
     const last = i === fam.length - 1;
-    card(s, x, y, fw, 2.5, last ? C.accent1 : C.background2);
-    text(s, h, { x: x + 0.2, y: y + 0.2, w: fw - 0.4, h: 0.45, fontSize: 18, bold: true, fontFace: THEME.headFontFace, color: last ? C.background1 : C.accent1 });
-    text(s, m, { x: x + 0.2, y: y + 0.75, w: fw - 0.4, h: 0.8, fontSize: 15, bold: true, color: last ? C.background1 : C.text1 });
-    text(s, d, { x: x + 0.2, y: y + 1.55, w: fw - 0.4, h: 0.85, fontSize: 12, color: last ? "E7F2F3" : "5B6770" });
-    if (i < fam.length - 1) s.addShape(pres.shapes.RIGHT_ARROW, { objectName: id("arrow"), x: x + fw + 0.05, y: y + 1.05, w: 0.25, h: 0.35, fill: { color: "C9CED4" }, line: { color: "C9CED4" } });
+    card(s, x, y, fw, 2.2, last ? C.accent1 : C.background2);
+    text(s, h, { x: x + 0.2, y: y + 0.18, w: fw - 0.4, h: 0.45, fontSize: 18, bold: true, fontFace: THEME.headFontFace, color: last ? C.background1 : C.accent1 });
+    text(s, m, { x: x + 0.2, y: y + 0.7, w: fw - 0.4, h: 0.75, fontSize: 15, bold: true, color: last ? C.background1 : C.text1 });
+    text(s, d, { x: x + 0.2, y: y + 1.45, w: fw - 0.4, h: 0.65, fontSize: 12, color: last ? "E7F2F3" : "5B6770" });
+    if (i < fam.length - 1) s.addShape(pres.shapes.RIGHT_ARROW, { objectName: id("arrow"), x: x + fw + 0.05, y: y + 0.95, w: 0.25, h: 0.35, fill: { color: "C9CED4" }, line: { color: "C9CED4" } });
   });
 
-  text(s, L("How the boosting models work and were tuned", "Boosting modelleri nasıl çalışır ve nasıl ayarlandı"), { x: MX, y: 4.4, w: 9, h: 0.4, fontSize: 18, bold: true });
-  bullets(s, [
-    L("Trees are built one after another; each new tree corrects the errors of the ones before", "Ağaçlar art arda kurulur; her yeni ağaç öncekilerin hatalarını düzeltir"),
-    L("Tuned on the validation set: learning rate and depth / number of leaves", "Doğrulama setinde ayarlandı: öğrenme oranı ve derinlik / yaprak sayısı"),
-    L("Number of trees chosen by early stopping on validation; the test set is never used for tuning", "Ağaç sayısı doğrulamada erken durdurma ile seçildi; test seti ayar için hiç kullanılmadı"),
-    L("Every tuned setting is registered in src/models.py, so one command (python -m src.train) reproduces all results", "Tüm ayarlar src/models.py'ye kaydedildi; tek komut (python -m src.train) tüm sonuçları yeniden üretir"),
-  ], { x: MX, y: 4.9, w: CW, h: 2.0, fontSize: 16 });
+  text(s, L("Tuned settings (validation set, registered in src/models.py)", "Ayarlanan parametreler (doğrulama seti, src/models.py'de kayıtlı)"), { x: MX, y: 3.85, w: CW, h: 0.4, fontSize: 17, bold: true });
+  const setting = {
+    persistence: L("current state carried forward", "mevcut durum aynen"),
+    dummy: L("always the majority class (Free)", "her zaman çoğunluk sınıfı (Serbest)"),
+    logreg: L("C = 1, no class weights", "C = 1, sınıf ağırlığı yok"),
+    knn: L("k = 31, distance weights, all rows", "k = 31, mesafe ağırlıklı, tüm satırlar"),
+    svm: L("RBF, C = 100, γ = 0.003, 20k rows", "RBF, C = 100, γ = 0.003, 20 bin satır"),
+    decision_tree: L("depth 12, min. leaf 100", "derinlik 12, min. yaprak 100"),
+    random_forest: L("25 trees, depth 25, min. leaf 20", "25 ağaç, derinlik 25, min. yaprak 20"),
+    xgboost: L("771 trees, lr 0.1, depth 4", "771 ağaç, lr 0.1, derinlik 4"),
+    lightgbm: L("372 trees, lr 0.05, 31 leaves", "372 ağaç, lr 0.05, 31 yaprak"),
+    catboost: L("890 trees, lr 0.1, depth 6", "890 ağaç, lr 0.1, derinlik 6"),
+  };
+  const head = ["Model", L("Setting", "Ayar"), L("Fit", "Eğitim")];
+  const row = (k) => [NAMES[k], setting[k], secs(M[k].fit_seconds)];
+  const tw = (CW - 0.3) / 2;
+  const colW = [2.0, tw - 2.0 - 0.8, 0.8];
+  table(s, head, ["persistence", "dummy", "logreg", "knn", "svm"].map(row), { x: MX, y: 4.35, w: tw, colW, fontSize: 13, rowH: 0.4, align: ["left", "left", "right"] });
+  table(s, head, ["decision_tree", "random_forest", "xgboost", "lightgbm", "catboost"].map(row), { x: MX + tw + 0.3, y: 4.35, w: tw, colW, fontSize: 13, rowH: 0.4, align: ["left", "left", "right"], highlight: [2, 3, 4] });
   s.addNotes(L(
     "M4 (Mesut): We compared five model families of increasing flexibility. Two baselines: the majority class and persistence. Then Logistic Regression, the distance-based k-NN and SVM, single trees and random forests, and three gradient-boosting libraries. " +
-    "Boosting builds trees one after another, each fixing the mistakes of the previous ones. We tuned learning rate and tree size on validation and let early stopping on validation choose the number of trees.\n\n" +
+    "Boosting builds trees one after another, each fixing the mistakes of the previous ones. The table shows the setting each model ended up with: everything was tuned on the validation set, and for the boosters early stopping on validation chose the number of trees. One command, python -m src.train, reproduces all results.\n\n" +
     "Likely Q: Why three boosting libraries? A: They differ in how they grow trees and handle categories; comparing them shows the result is not library-specific.\n" +
     "Likely Q: Did you tune the test set? A: No. Tuning used validation only; the test set was used once in the official run.",
     "M4 (Mesut): Esnekliği giderek artan beş model ailesini karşılaştırdık. İki referans: çoğunluk sınıfı ve kalıcılık. Ardından Lojistik Regresyon, mesafe tabanlı k-NN ve SVM, tekil ağaçlar ve rastgele ormanlar, ve üç gradient boosting kütüphanesi. " +
-    "Boosting ağaçları art arda kurar; her ağaç öncekilerin hatalarını düzeltir. Öğrenme oranını ve ağaç boyutunu doğrulamada ayarladık, ağaç sayısını doğrulamada erken durdurma belirledi.\n\n" +
+    "Boosting ağaçları art arda kurar; her ağaç öncekilerin hatalarını düzeltir. Tablo her modelin son ayarını gösteriyor: hepsi doğrulama setinde ayarlandı; boosting modellerinde ağaç sayısını doğrulamada erken durdurma belirledi. Tek komut, python -m src.train, tüm sonuçları yeniden üretiyor.\n\n" +
     "Olası soru: Neden üç boosting kütüphanesi? Cevap: Ağaç büyütme ve kategorik değişkenleri işleme biçimleri farklı; karşılaştırmak sonucun kütüphaneye bağlı olmadığını gösteriyor.\n" +
     "Olası soru: Test setinde ayar yaptınız mı? Cevap: Hayır. Ayar yalnızca doğrulamada yapıldı; test seti resmi çalıştırmada bir kez kullanıldı."
   ));
@@ -556,7 +599,7 @@ pres.addSection({ title: SEC.results });
   const s = newSlide("CONTENT", SEC.results, L("Every model beats persistence; boosting leads", "Tüm modeller kalıcılığı geçiyor; boosting önde"), "M4");
   const order = METRICS.slice().sort((a, b) => b.macro_f1 - a.macro_f1);
   s.addChart(pres.charts.BAR, [{ name: "Macro-F1 (test)", labels: order.map((r) => NAMES[r.model] || r.model), values: order.map((r) => Number(r.macro_f1.toFixed(3))) }], {
-    objectName: id("chart"), x: MX, y: 1.35, w: 7.4, h: 5.45, barDir: "bar", barGapWidthPct: 45,
+    objectName: id("chart"), x: MX, y: 1.35, w: 6.9, h: 5.45, barDir: "bar", barGapWidthPct: 45,
     chartColors: order.map((r) => ["xgboost", "lightgbm", "catboost"].includes(r.model) ? HEX.accent1 : r.model === "persistence" ? HEX.accent4 : r.model === "dummy" ? "C9CED4" : "8A949E"),
     showValue: true, dataLabelFormatCode: "0.000", dataLabelPosition: "outEnd",
     valAxisMinVal: 0, valAxisMaxVal: 1, valAxisMajorUnit: 0.25, valAxisLabelFormatCode: "0.00",
@@ -564,26 +607,26 @@ pres.addSection({ title: SEC.results });
     catAxisOrientation: "maxMin", ...chartQuiet,
   });
 
-  const rx = 8.4, rw = W - MX - rx;
-  const best = M.catboost, lgb = M.lightgbm, rf = M.random_forest, per = M.persistence;
-  stat(s, rx, 1.35, rw, f3(best.macro_f1), L(`macro-F1 for the 3 boosters (tied), ${pct(best.accuracy)} accuracy`, `3 boosting modelinin macro-F1'i (eşit), ${pct(best.accuracy)} doğruluk`));
-  stat(s, rx, 2.95, rw, "+" + f3(best.macro_f1 - per.macro_f1), L(`over persistence (${f3(per.macro_f1)} macro-F1, ${pct(per.accuracy)} accuracy)`, `kalıcılığın üzerinde (${f3(per.macro_f1)} macro-F1, ${pct(per.accuracy)} doğruluk)`), C.accent4);
-  card(s, rx, 4.6, rw, 2.2);
-  bullets(s, [
-    L(`LightGBM: same score in ${secs(lgb.fit_seconds)} vs. ${secs(best.fit_seconds)} for CatBoost`, `LightGBM: aynı skor ${secs(lgb.fit_seconds)}'de, CatBoost ${secs(best.fit_seconds)}`),
-    L(`Random Forest is within ${f3(best.macro_f1 - rf.macro_f1)} at ${secs(rf.fit_seconds)}`, `Rastgele Orman ${f3(best.macro_f1 - rf.macro_f1)} geride, yalnızca ${secs(rf.fit_seconds)}`),
-    L("Validation and test scores differ by < 0.005", "Doğrulama ve test skorları arasındaki fark < 0.005"),
-  ], { x: rx + 0.25, y: 4.8, w: rw - 0.5, h: 1.9, fontSize: 14 });
+  const rx = 7.85, rw = W - MX - rx;
+  const best = M.catboost, lgb = M.lightgbm, per = M.persistence;
+  stat(s, rx, 1.35, rw, f3(best.macro_f1), L(`macro-F1 for the 3 boosters (tied), ${pct(best.accuracy)} accuracy, +${f3(best.macro_f1 - per.macro_f1)} over persistence`,
+    `3 boosting modelinin macro-F1'i (eşit), ${pct(best.accuracy)} doğruluk, kalıcılığa göre +${f3(best.macro_f1 - per.macro_f1)}`));
+  const keys = ["catboost", "xgboost", "lightgbm", "random_forest", "decision_tree", "persistence"];
+  const rows = keys.map((k) => [NAMES[k], f3(M[k].accuracy), f3(M[k].macro_f1), k === "persistence" ? "–" : "+" + f3(M[k].macro_f1 - per.macro_f1), secs(M[k].fit_seconds)]);
+  table(s, ["Model", L("Acc.", "Doğr."), "Macro-F1", L("vs. pers.", "Fark"), L("Fit", "Süre")], rows,
+    { x: rx, y: 3.25, w: rw, colW: [1.6, 0.72, 0.9, 0.86, rw - 4.08], fontSize: 12, rowH: 0.38, align: ["left", "right", "right", "right", "right"], highlight: [2] });
+  caption(s, L(`LightGBM ties the best score in ${secs(lgb.fit_seconds)} (CatBoost ${secs(best.fit_seconds)}). Validation and test differ by < 0.005.`,
+    `LightGBM en iyi skorla ${secs(lgb.fit_seconds)}'de eşit (CatBoost ${secs(best.fit_seconds)}). Doğrulama ve test farkı < 0.005.`), { x: rx, y: 6.05, w: rw, h: 0.6 });
   s.addNotes(L(
     "M4 (Mesut): This is the test-set leaderboard from the official run. Every model beats persistence, even Logistic Regression. " +
     `The three boosters are tied at ${f3(best.macro_f1)} macro-F1 and ${pct(best.accuracy)} accuracy, ${f3(best.macro_f1 - per.macro_f1)} above persistence. ` +
-    `LightGBM gets the same score about ${(best.fit_seconds / lgb.fit_seconds).toFixed(1)}x faster than CatBoost, and Random Forest is only ${f3(best.macro_f1 - rf.macro_f1)} behind at a fraction of the training time. ` +
+    `LightGBM gets the same score about ${(best.fit_seconds / lgb.fit_seconds).toFixed(1)}x faster than CatBoost, and Random Forest is only ${f3(best.macro_f1 - M.random_forest.macro_f1)} behind at a fraction of the training time. ` +
     "There is a clear ladder: rule < linear < distance < trees ≈ boosting.\n\n" +
     "Likely Q: Are the boosters really tied? A: Yes, differences are below 0.001, far inside day-to-day noise (bootstrap intervals about ±0.008).\n" +
     "Likely Q: Why is the gap trees-vs-boosting so small? A: One deep tree already captures the regular daily profile of the synthetic data; there is little left to add.",
     "M4 (Mesut): Bu, resmi çalıştırmadaki test seti sıralaması. Tüm modeller kalıcılığı geçiyor, Lojistik Regresyon bile. " +
     `Üç boosting modeli ${f3(best.macro_f1)} macro-F1 ve ${pct(best.accuracy)} doğrulukla eşit; kalıcılığın ${f3(best.macro_f1 - per.macro_f1)} üzerinde. ` +
-    `LightGBM aynı skoru CatBoost'tan yaklaşık ${(best.fit_seconds / lgb.fit_seconds).toFixed(1)} kat hızlı alıyor; Rastgele Orman ise eğitim süresinin çok küçük bir kısmıyla yalnızca ${f3(best.macro_f1 - rf.macro_f1)} geride. ` +
+    `LightGBM aynı skoru CatBoost'tan yaklaşık ${(best.fit_seconds / lgb.fit_seconds).toFixed(1)} kat hızlı alıyor; Rastgele Orman ise eğitim süresinin çok küçük bir kısmıyla yalnızca ${f3(best.macro_f1 - M.random_forest.macro_f1)} geride. ` +
     "Net bir merdiven var: kural < doğrusal < mesafe < ağaçlar ≈ boosting.\n\n" +
     "Olası soru: Boosting modelleri gerçekten eşit mi? Cevap: Evet, farklar 0.001'in altında; günden güne gürültünün çok içinde (bootstrap aralıkları yaklaşık ±0.008).\n" +
     "Olası soru: Ağaçlar ile boosting arasındaki fark neden bu kadar küçük? Cevap: Tek bir derin ağaç sentetik verinin düzenli günlük profilini zaten yakalıyor; eklenecek pek bir şey kalmıyor."
@@ -610,13 +653,13 @@ pres.addSection({ title: SEC.results });
     "Almost all mistakes are between neighbouring classes; Free is practically never confused with Heavy. Moderate is the hardest class because it sits between the other two. " +
     "The costly error is calling a Heavy hour Moderate: 10% for CatBoost, 16% for LogReg, and about 26% for persistence. " +
     "Most of the gain over persistence comes from the six transition hours from slide 4: there the RBF SVM is right 85% of the time against 41% for persistence (validation, notebook 06).\n\n" +
-    "Likely Q: Could you trade Moderate errors for Heavy recall? A: Yes, with class weights or a lower Heavy threshold; listed as future work.\n" +
+    "Likely Q: Could you trade Moderate errors for Heavy recall? A: Yes, with class weights or a lower Heavy threshold; we did not tune for it here.\n" +
     "Likely Q: Why is LogReg weakest? A: The hour effect is non-linear (two rush blocks, wraps at midnight); a linear model can't express it from the raw hour.",
     "M2 (Hamzeh): Solda en iyi model CatBoost, sağda en zayıf öğrenen model Lojistik Regresyon. Satırlar gerçek sınıf. " +
     "Hataların neredeyse tamamı komşu sınıflar arasında; Serbest pratikte hiç Yoğun ile karışmıyor. Orta en zor sınıf, çünkü diğer ikisinin arasında duruyor. " +
     "Maliyetli hata, Yoğun bir saati Orta olarak tahmin etmek: CatBoost'ta %10, LogReg'de %16, kalıcılıkta yaklaşık %26. " +
     "Kalıcılığa karşı kazancın çoğu 4. slayttaki altı geçiş saatinden geliyor: orada RBF SVM %85 doğru, kalıcılık %41 (doğrulama, notebook 06).\n\n" +
-    "Olası soru: Orta hatalarını Yoğun duyarlılığı (recall) için takas edebilir misiniz? Cevap: Evet, sınıf ağırlıkları veya daha düşük bir Yoğun eşiğiyle; gelecek çalışmalarda var.\n" +
+    "Olası soru: Orta hatalarını Yoğun duyarlılığı (recall) için takas edebilir misiniz? Cevap: Evet, sınıf ağırlıkları veya daha düşük bir Yoğun eşiğiyle; burada bunun için ayar yapmadık.\n" +
     "Olası soru: LogReg neden en zayıf? Cevap: Saatin etkisi doğrusal değil (iki yoğun saat bloğu, gece yarısında başa dönüyor); doğrusal bir model bunu ham saat değerinden ifade edemiyor."
   ));
 }
@@ -624,23 +667,27 @@ pres.addSection({ title: SEC.results });
 // ---- 10. Feature importance (M3)
 {
   const s = newSlide("CONTENT", SEC.results, L("Feature importance: hour of day leads", "Öznitelik önemi: günün saati önde"), "M3");
-  imgFit(s, "07_feature_importance.png", MX, 1.3, 8.4, 3.6, L("Random forest feature importance, top 12 by permutation. Left: impurity (MDI) on train. Right: permutation drop in validation macro-F1. Hour dominates with 0.081.",
+  imgFit(s, "07_feature_importance.png", MX, 1.35, 7.1, 3.3, L("Random forest feature importance, top 12 by permutation. Left: impurity (MDI) on train. Right: permutation drop in validation macro-F1. Hour dominates with 0.081.",
     "Rastgele orman öznitelik önemi, permütasyona göre ilk 12. Sol: eğitimde safsızlık (MDI). Sağ: doğrulama macro-F1'indeki permütasyon düşüşü. Saat 0.081 ile baskın."));
   caption(s, L("Random Forest, notebook 07. Left: impurity on train. Right: drop in validation macro-F1 when a column is shuffled.",
-    "Rastgele Orman, notebook 07. Sol: eğitimde safsızlık. Sağ: bir sütun karıştırılınca doğrulama macro-F1'indeki düşüş."), { x: MX, y: 4.95, w: 8.4, h: 0.3 });
-  const rx = 9.4, rw = W - MX - rx;
-  stat(s, rx, 1.35, rw, "0.081", L("macro-F1 lost when hour is shuffled: 8× more than any other column", "saat karıştırılınca kaybedilen macro-F1: diğer tüm sütunlardan 8× fazla"));
-  card(s, rx, 3.0, rw, 2.25);
-  bullets(s, [
-    L("Methods agree only moderately (rank ρ = 0.75)", "Yöntemler yalnızca orta düzeyde uyumlu (sıra ρ = 0.75)"),
-    L("Current congestion, speed, volume: high by impurity, ≤ 0.004 by permutation", "Anlık sıkışıklık, hız, hacim: safsızlığa göre yüksek, permütasyona göre ≤ 0.004"),
-  ], { x: rx + 0.25, y: 3.2, w: rw - 0.5, h: 1.95, fontSize: 14 });
-  card(s, MX, 5.5, CW, 1.1, "E7F2F3");
+    "Rastgele Orman, notebook 07. Sol: eğitimde safsızlık. Sağ: bir sütun karıştırılınca doğrulama macro-F1'indeki düşüş."), { x: MX, y: 4.7, w: 7.1, h: 0.45 });
+  const rx = 8.0, rw = W - MX - rx;
+  table(s, [L("Feature", "Öznitelik"), L("Impurity", "Safsızlık"), L("Permutation", "Permütasyon")], [
+    ["hour", "0.102", "0.081"],
+    ["passenger_count", "0.102", "0.010"],
+    ["congestion_index", "0.067", "0.004"],
+    ["traffic_volume", "0.049", "0.003"],
+    ["traffic_volume_lag168", "0.035", "0.003"],
+  ], { x: rx, y: 1.4, w: rw, colW: [2.15, 1.2, rw - 3.35], fontSize: 13, rowH: 0.42, align: ["left", "right", "right"], highlight: [0] });
+  text(s, L("Shuffling hour costs 0.081 macro-F1, 8× more than any other column. The two methods agree only moderately (rank ρ = 0.75).",
+    "Saati karıştırmak 0.081 macro-F1'e mal oluyor; diğer tüm sütunlardan 8× fazla. İki yöntem yalnızca orta düzeyde uyumlu (sıra ρ = 0.75)."),
+    { x: rx, y: 4.05, w: rw, h: 1.0, fontSize: 14 });
+  card(s, MX, 5.45, CW, 1.15, "E7F2F3");
   text(s, [
     { text: L("Lesson: ", "Ders: "), options: { bold: true, color: C.accent1 } },
     { text: L("“unimportant by permutation” can mean “redundant”, not “useless”. Current traffic and its lags carry the same information, so shuffling one costs little. Lags tell the model where traffic is heading, which overlaps with the hour.",
       "“permütasyona göre önemsiz” demek “gereksiz” olabilir, “işe yaramaz” değil. Anlık trafik ve gecikmeleri aynı bilgiyi taşır; birini karıştırmanın bedeli az. Gecikmeler trafiğin nereye gittiğini söyler, bu da saatle örtüşür.") },
-  ], { x: MX + 0.25, y: 5.6, w: CW - 0.5, h: 0.9, fontSize: 14, valign: "middle" });
+  ], { x: MX + 0.25, y: 5.5, w: CW - 0.5, h: 1.05, fontSize: 14, valign: "middle" });
   s.addNotes(L(
     "M3 (Cemal): We compared two importance methods on the Random Forest. Impurity is measured on training data; permutation measures how much validation macro-F1 drops when we shuffle one column. " +
     "Both put hour of day first. Shuffling the hour costs 0.081 macro-F1, eight times more than any other column. " +
@@ -659,27 +706,29 @@ pres.addSection({ title: SEC.results });
 pres.addSection({ title: SEC.disc });
 {
   const s = newSlide("CONTENT", SEC.disc, L("Discussion: surprises and limits", "Tartışma: sürprizler ve sınırlar"), "M3");
-  const cols = [
-    [L("Surprises", "Sürprizler"), C.accent1, [
-      L("A single depth-12 tree is within 0.008 of boosting", "Tek bir 12 derinlikli ağaç boosting'in yalnızca 0.008 gerisinde"),
-      L("Lag features changed scores by < 0.001: current congestion, speed and volume are already inputs", "Gecikme öznitelikleri skoru < 0.001 değiştirdi: anlık sıkışıklık, hız ve hacim zaten girdi"),
-      L("92% looked like a leak, but calendar + district alone reach ~84%", "%92 sızıntı gibi göründü, ama yalnızca takvim + bölge ~%84'e ulaşıyor"),
-    ]],
-    [L("Limits of synthetic data", "Sentetik verinin sınırları"), C.accent4, [
-      L("Patterns are step-like and identical every weekday; real traffic is noisier", "Desenler basamaklı ve her hafta içi günü aynı; gerçek trafik daha gürültülü"),
-      L("Bus occupancy is capped at 150% in 49% of rows (generator saturation)", "Otobüs doluluğu satırların %49'unda %150'de sabitlenmiş (üreteç doygunluğu)"),
-      L("No seasonality, no drift: real data would need retraining over time", "Mevsimsellik ve kayma yok: gerçek veride zamanla yeniden eğitim gerekir"),
-      L("Scores here are an upper bound for a real deployment", "Buradaki skorlar gerçek bir kullanım için üst sınırdır"),
-    ]],
+  dot(s, MX, 1.42, 0.26, C.accent1);
+  text(s, L("Surprises", "Sürprizler"), { x: MX + 0.4, y: 1.35, w: 5, h: 0.4, fontSize: 18, bold: true, fontFace: THEME.headFontFace });
+  const tiles = [
+    ["0.008", L("macro-F1 gap between one depth-12 tree and boosting", "tek 12 derinlikli ağaç ile boosting arasındaki macro-F1 farkı")],
+    ["< 0.001", L("score change from adding lag features: current traffic already says it", "gecikme öznitelikleri eklenince skor değişimi; anlık trafik yeterli")],
+    [L("~84%", "~%84"), L("accuracy from calendar + district alone, so 92% is not a leak", "yalnızca takvim + bölge ile doğruluk; yani %92 sızıntı değil")],
   ];
-  const cw = (CW - 0.4) / 2;
-  cols.forEach(([h, col, items], i) => {
-    const x = MX + i * (cw + 0.4), y = 1.45;
-    card(s, x, y, cw, 4.4);
-    dot(s, x + 0.3, y + 0.33, 0.3, col);
-    text(s, h, { x: x + 0.75, y: y + 0.25, w: cw - 1, h: 0.45, fontSize: 20, bold: true, fontFace: THEME.headFontFace });
-    bullets(s, items, { x: x + 0.3, y: y + 1.0, w: cw - 0.6, h: 3.3, fontSize: 17 });
+  const tw = (CW - 0.6) / 3;
+  tiles.forEach(([v, l], i) => {
+    const x = MX + i * (tw + 0.3), y = 1.85;
+    card(s, x, y, tw, 1.5);
+    text(s, v, { x: x + 0.25, y: y + 0.12, w: tw - 0.5, h: 0.7, fontSize: 34, bold: true, fontFace: THEME.headFontFace, color: C.accent1, valign: "middle" });
+    text(s, l, { x: x + 0.25, y: y + 0.82, w: tw - 0.5, h: 0.6, fontSize: 13, color: C.text2 });
   });
+
+  dot(s, MX, 3.67, 0.26, C.accent4);
+  text(s, L("Limits of synthetic data", "Sentetik verinin sınırları"), { x: MX + 0.4, y: 3.6, w: 6, h: 0.4, fontSize: 18, bold: true, fontFace: THEME.headFontFace });
+  table(s, [L("Aspect", "Konu"), L("In this dataset", "Bu veri setinde"), L("Expected in a real city", "Gerçek bir şehirde beklenen")], [
+    [L("Weekday pattern", "Hafta içi deseni"), L("identical every weekday, step-like", "her gün aynı, basamaklı"), L("noisier, varies day to day", "daha gürültülü, günden güne değişken")],
+    [L("Bus occupancy", "Otobüs doluluğu"), L("capped at 150% in 49% of rows", "satırların %49'unda %150'de sabit"), L("not saturated", "doygun değil")],
+    [L("Seasonality & drift", "Mevsimsellik ve kayma"), L("none", "yok"), L("likely; retrain over time", "olası; zamanla yeniden eğitim")],
+    [L("Scores", "Skorlar"), L(`${pct(M.catboost.accuracy)} accuracy`, `${pct(M.catboost.accuracy)} doğruluk`), L("probably lower: ours are an upper bound", "muhtemelen daha düşük: bizimkiler üst sınır")],
+  ], { x: MX, y: 4.05, w: CW, colW: [2.6, 4.5, CW - 7.1], fontSize: 13, rowH: 0.36, boldFirst: true });
   card(s, MX, 6.05, CW, 0.75, "E7F2F3");
   text(s, [
     { text: L("Takeaway: ", "Çıkarım: "), options: { bold: true, color: C.accent1 } },
@@ -699,40 +748,41 @@ pres.addSection({ title: SEC.disc });
 
 // ---- 12. Conclusion (M4)
 {
-  const s = newSlide("DARK", SEC.disc, L("Conclusion & future work", "Sonuç ve gelecek çalışmalar"), "M4");
+  const s = newSlide("DARK", SEC.disc, L("Conclusion", "Sonuç"), "M4");
   const lgb = M.lightgbm, best = M.catboost, per = M.persistence;
-  const cw = (CW - 0.5) / 2;
-  const cols = [
-    [L("Conclusion", "Sonuç"), [
-      L(`Boosting reaches ${pct(best.accuracy)} accuracy and ${f3(best.macro_f1)} macro-F1 one hour ahead`, `Boosting bir saat önceden ${pct(best.accuracy)} doğruluk ve ${f3(best.macro_f1)} macro-F1'e ulaşıyor`),
-      L(`+${f3(best.macro_f1 - per.macro_f1)} macro-F1 over persistence; the gain comes from rush-hour transitions`, `Kalıcılığa göre +${f3(best.macro_f1 - per.macro_f1)} macro-F1; kazanç yoğun saat geçişlerinden geliyor`),
-      L(`LightGBM is the best accuracy / speed trade-off (${secs(lgb.fit_seconds)} fit)`, `LightGBM en iyi doğruluk / hız dengesi (${secs(lgb.fit_seconds)} eğitim)`),
-      L("Hour of day plus the current traffic state carry most of the signal", "Sinyalin çoğunu günün saati ve anlık trafik durumu taşıyor"),
-    ]],
-    [L("Future work", "Gelecek çalışmalar"), [
-      L("CatBoost with native categorical features", "Yerel kategorik özniteliklerle CatBoost"),
-      L("Longer horizons (3 h, 6 h)", "Daha uzun ufuklar (3 sa, 6 sa)"),
-      L("Class weights / threshold tuning for the Heavy class", "Yoğun sınıfı için sınıf ağırlıkları / eşik ayarı"),
-      L("Real (non-synthetic) sensor data", "Gerçek (sentetik olmayan) sensör verisi"),
-    ]],
+  const stats = [
+    [pct(best.accuracy), L("accuracy one hour ahead (test set)", "bir saat önceden doğruluk (test seti)")],
+    [f3(best.macro_f1), L("macro-F1, three boosters tied", "macro-F1, üç boosting modeli eşit")],
+    ["+" + f3(best.macro_f1 - per.macro_f1), L("macro-F1 over the persistence rule", "kalıcılık kuralına göre macro-F1 artışı")],
   ];
-  cols.forEach(([h, items], i) => {
-    const x = MX + i * (cw + 0.5), y = 1.5;
-    s.addShape(pres.shapes.ROUNDED_RECTANGLE, { objectName: id("card"), x, y, w: cw, h: 4.6, rectRadius: 0.12, fill: { color: "353C46" }, line: { color: "353C46" } });
-    text(s, h, { x: x + 0.35, y: y + 0.3, w: cw - 0.7, h: 0.5, fontSize: 22, bold: true, fontFace: THEME.headFontFace, color: C.accent6 });
-    bullets(s, items.map((t) => [{ text: t, color: C.background1 }]), { x: x + 0.35, y: y + 1.05, w: cw - 0.7, h: 3.4, fontSize: 17 });
+  const tw = (CW - 0.6) / 3;
+  stats.forEach(([v, l], i) => {
+    const x = MX + i * (tw + 0.3), y = 1.45;
+    s.addShape(pres.shapes.ROUNDED_RECTANGLE, { objectName: id("card"), x, y, w: tw, h: 1.9, rectRadius: 0.12, fill: { color: "353C46" }, line: { color: "353C46" } });
+    text(s, v, { x: x + 0.3, y: y + 0.2, w: tw - 0.6, h: 0.95, fontSize: 48, bold: true, fontFace: THEME.headFontFace, color: C.accent6, valign: "middle" });
+    text(s, l, { x: x + 0.3, y: y + 1.2, w: tw - 0.6, h: 0.55, fontSize: 15, color: "C9CED4" });
+  });
+  const take = [
+    [L("Source of the gain", "Kazancın kaynağı"), L("rush-hour transitions that persistence cannot see", "kalıcılığın göremediği yoğun saat geçişlerinden"), C.accent4],
+    [L("What the model uses", "Model neyi kullanıyor"), L("hour of day plus the current traffic state", "günün saati ve anlık trafik durumu"), C.accent3],
+    [L("Which model", "Hangi model"), L(`LightGBM: tied best score in ${secs(lgb.fit_seconds)} (CatBoost ${secs(best.fit_seconds)})`, `LightGBM: ${secs(lgb.fit_seconds)}'de en iyi skorla eşit (CatBoost ${secs(best.fit_seconds)})`), C.accent2],
+  ];
+  take.forEach(([h, b, c], i) => {
+    const x = MX + i * (tw + 0.3), y = 3.65;
+    s.addShape(pres.shapes.ROUNDED_RECTANGLE, { objectName: id("card"), x, y, w: tw, h: 2.2, rectRadius: 0.12, fill: { color: "353C46" }, line: { color: "353C46" } });
+    dot(s, x + 0.3, y + 0.32, 0.3, c);
+    text(s, h, { x: x + 0.75, y: y + 0.25, w: tw - 1.0, h: 0.45, fontSize: 18, bold: true, fontFace: THEME.headFontFace, color: C.background1, valign: "middle" });
+    text(s, b, { x: x + 0.3, y: y + 0.95, w: tw - 0.6, h: 1.1, fontSize: 16, color: "E7EAED" });
   });
   [C.accent4, C.accent3, C.accent2].forEach((c, i) => dot(s, MX + i * 0.45, 6.5, 0.3, c));
   text(s, L("Thank you. Questions?", "Teşekkürler. Sorular?"), { x: MX + 1.5, y: 6.42, w: 6, h: 0.45, fontSize: 18, bold: true, color: C.background1, valign: "middle" });
   s.addNotes(L(
     `M4 (Mesut): To conclude: gradient boosting forecasts next hour's traffic state with ${pct(best.accuracy)} accuracy and ${f3(best.macro_f1)} macro-F1, clearly above the persistence rule. ` +
-    "The gain comes from the rush-hour transitions that persistence cannot see. LightGBM gives the same score as CatBoost in a fraction of the time. " +
-    "Next steps: native categorical handling in CatBoost, longer horizons, tuning for Heavy recall, and above all testing on real sensor data.\n\n" +
+    "The gain comes from the rush-hour transitions that persistence cannot see, and the model mainly uses the hour of day together with the current traffic state. LightGBM gives the same score as CatBoost in a fraction of the time, so it is our recommended model.\n\n" +
     "Likely Q: Which model would you deploy? A: LightGBM: tied best score, fastest booster to retrain.\n" +
     "Likely Q: What would change on a 6-hour horizon? A: Current traffic would matter less and calendar more; we expect scores closer to the calendar-only ~84%.",
     `M4 (Mesut): Sonuç olarak: gradient boosting bir sonraki saatin trafik durumunu ${pct(best.accuracy)} doğruluk ve ${f3(best.macro_f1)} macro-F1 ile tahmin ediyor; kalıcılık kuralının açıkça üzerinde. ` +
-    "Kazanç, kalıcılığın göremediği yoğun saat geçişlerinden geliyor. LightGBM, CatBoost ile aynı skoru çok daha kısa sürede veriyor. " +
-    "Sonraki adımlar: CatBoost'ta yerel kategorik işleme, daha uzun ufuklar, Yoğun duyarlılığı için ayar ve en önemlisi gerçek sensör verisiyle test.\n\n" +
+    "Kazanç, kalıcılığın göremediği yoğun saat geçişlerinden geliyor; model esas olarak günün saatini anlık trafik durumuyla birlikte kullanıyor. LightGBM, CatBoost ile aynı skoru çok daha kısa sürede veriyor; bu yüzden önerdiğimiz model bu.\n\n" +
     "Olası soru: Hangi modeli kullanıma alırdınız? Cevap: LightGBM: en iyi skorla eşit ve yeniden eğitimi en hızlı boosting modeli.\n" +
     "Olası soru: 6 saatlik ufukta ne değişir? Cevap: Anlık trafik daha az, takvim daha çok önem kazanır; skorların yalnızca takvimle elde edilen ~%84'e yaklaşmasını bekleriz."
   ));

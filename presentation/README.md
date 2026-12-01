@@ -38,4 +38,4 @@ Slides and owners match [TASKS.md](../TASKS.md) (Phase 3).
 | 9 | Confusion matrices: best vs. worst model | M2 | `reports/figures/cm_*.png` |
 | 10 | Feature importance | M3 | notebook 07 |
 | 11 | Discussion: surprises, limits of synthetic data | M3 | |
-| 12 | Conclusion & future work | M4 | |
+| 12 | Conclusion | M4 | |

@@ -116,7 +116,7 @@ Each person makes their 3 slides from their own results and **presents their own
 | 9 | Confusion matrices: best vs. worst model | M2 |
 | 10 | Feature importance | M3 |
 | 11 | Discussion: surprises, limits of synthetic data | M3 |
-| 12 | Conclusion & future work | M4 |
+| 12 | Conclusion | M4 |
 
 - [x] Shared deck draft ready (M1 merges): `presentation/traffic_state_classification.pptx` / `.pdf`, built by `presentation/build_deck.js`
 - [ ] Full team rehearsal with timing, ~1–1.5 min per slide
