@@ -22,6 +22,12 @@ data:
 
 features:
   add_time_features: true          # hour, day_of_week, month, is_weekend from time_col
+  add_lag_features: true           # lag + rolling features (past data only), computed per district
+  group_col: district_id
+  lag_cols: [congestion_index, avg_speed]
+  lags: [1, 2, 3]
+  rolling_cols: [congestion_index, avg_speed]
+  rolling_windows: [3, 6]
 
 split:
   # Chronological split: train (oldest) | val | test (newest). No shuffling!
