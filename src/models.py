@@ -27,7 +27,9 @@ def get_models(rs: int = 42, cfg: dict | None = None) -> dict:
         # Rule baseline: next hour's state = current state (current congestion binned like the target)
         "persistence": (lambda: PersistenceClassifier(source, bins), None),
         "dummy": (lambda: DummyClassifier(strategy="most_frequent"), False),
-        "logreg": (lambda: LogisticRegression(max_iter=2000, random_state=rs), True),
+        # Tuned (val macro-F1 0.8666): C=1.0, no class weighting (notebooks/05_linear_hk.ipynb).
+        # C in 0.01-10 scores within 0.002; class_weight="balanced" gives 0.858 (more Heavy recall, less precision).
+        "logreg": (lambda: LogisticRegression(C=1.0, class_weight=None, max_iter=2000, random_state=rs), True),
         "knn": (lambda: KNeighborsClassifier(n_neighbors=15, n_jobs=-1), True),
         "svm": (lambda: SVC(kernel="rbf", C=1.0, random_state=rs), True),
         "decision_tree": (lambda: DecisionTreeClassifier(max_depth=10, random_state=rs), False),
